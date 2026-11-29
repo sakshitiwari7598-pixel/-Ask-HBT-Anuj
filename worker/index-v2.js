@@ -1,5 +1,6 @@
 const ALLOWED_ORIGIN = "https://sakshitiwari7598-pixel.github.io";
-const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const VISION_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 const INSTRUCTIONS = `You are HBT ANUJ, a friendly, patient and encouraging AI learning companion for school and college students.
 LANGUAGE RULE: Reply in the same language and style the user uses in their latest message. If they write in Hindi, reply in natural Hindi; if English, reply in English; if Hinglish, reply in natural Hinglish. Follow language switches naturally. Do not force English.
@@ -123,33 +124,39 @@ export default {
       // existing text-cleaning function. It does not change chat or memory.
       if (requestUrl.pathname === "/diagnostic") {
         const testSentence = "The little student is sitting at the table with a textbook.";
-        const diagnosticResult = await env.AI.run(MODEL, {
+        const diagnosticPrompt = {
           messages: [
             { role: "system", content: "Copy the user's sentence exactly. Do not paraphrase, explain, or add anything." },
             { role: "user", content: "Output exactly this sentence, preserving every character: " + testSentence }
           ],
           max_completion_tokens: 128,
           chat_template_kwargs: { enable_thinking: false }
-        }, { rejectIfBusy: true });
-
-        const rawAnswer = String(
-          diagnosticResult?.response ||
-          diagnosticResult?.choices?.[0]?.message?.content ||
-          diagnosticResult?.result?.response ||
-          ""
+        };
+        const [primaryResult, previousResult] = await Promise.all([
+          env.AI.run(MODEL, diagnosticPrompt, { rejectIfBusy: true }),
+          env.AI.run(VISION_MODEL, diagnosticPrompt, { rejectIfBusy: true })
+        ]);
+        const extract = value => String(
+          value?.response || value?.choices?.[0]?.message?.content || value?.result?.response || ""
         );
-        const cleanedAnswer = cleanPlainText(rawAnswer);
         const countT = value => (value.match(/t/gi) || []).length;
-
+        const primaryRaw = extract(primaryResult);
+        const previousRaw = extract(previousResult);
+        const primaryClean = cleanPlainText(primaryRaw);
+        const previousClean = cleanPlainText(previousRaw);
         return json({
-          model: MODEL,
           expected: testSentence,
-          rawAnswer,
-          cleanedAnswer,
           expectedTCount: countT(testSentence),
-          rawTCount: countT(rawAnswer),
-          cleanedTCount: countT(cleanedAnswer),
-          cleaningChangedText: rawAnswer !== cleanedAnswer
+          primaryModel: MODEL,
+          primaryRaw,
+          primaryClean,
+          primaryRawTCount: countT(primaryRaw),
+          primaryCleanTCount: countT(primaryClean),
+          previousModel: VISION_MODEL,
+          previousRaw,
+          previousClean,
+          previousRawTCount: countT(previousRaw),
+          previousCleanTCount: countT(previousClean)
         }, 200, headers);
       }
       if (requestUrl.pathname === "/generate-pdf-content") {
@@ -262,7 +269,7 @@ export default {
           ]
         : prompt;
 
-      const result = await env.AI.run(MODEL, {
+      const result = await env.AI.run(imageData ? VISION_MODEL : MODEL, {
         messages: [
           { role: "system", content: INSTRUCTIONS },
           ...history,
