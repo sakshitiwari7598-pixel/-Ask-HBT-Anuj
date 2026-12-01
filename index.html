@@ -436,7 +436,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    window.hbtSendMessage=async function(){
     await sendWithVoice();
     if(callActive){
-     const last=feed.lastElementChild;
+     const last=document.getElementById('hbt-feed')?.lastElementChild;
      const bubble=last&&last.querySelector('.hbt-bubble');
      if(bubble){const copy=bubble.cloneNode(true);copy.querySelectorAll('button').forEach(b=>b.remove());speakCallAnswer(copy.innerText||copy.textContent);}
      else{callProcessing=false;setCallStatus('Listening…');setTimeout(startCallListening,400);}
