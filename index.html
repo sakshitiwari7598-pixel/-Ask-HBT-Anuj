@@ -409,14 +409,17 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    const exact=matching.filter(v=>v.lang.toLowerCase()===locale);
    const preferred=exact.length?exact:matching;
    const gender=localStorage.getItem('hbt_voice_gender')||'female';
-   const maleNames=/male|david|mark|guy|daniel|james|george|ravi|hemant|rishi|prabhat|madhur|aarav|arjun|veer|kabir|amit|rahul|andrew|alex|thomas|fred/i;
-   const femaleNames=/female|zira|samantha|susan|hazel|aria|jenny|eva|heera|kalpana|lekha|swara|aditi|neerja|priya|victoria|karen|moira|tessa/i;
-   const genderPattern=gender==='male'?maleNames:femaleNames;
-   const genderMatch=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix)&&genderPattern.test(v.name));
-   const chosenPool=genderMatch.length?genderMatch:(preferred.length?preferred:voices);
+   // Match whole gender words: /male/ also matches the word "female".
+   const maleNames=/\b(male|david|mark|guy|daniel|james|george|ravi|hemant|rishi|prabhat|madhur|aarav|arjun|veer|kabir|amit|rahul|andrew|alex|thomas|fred)\b/i;
+   const femaleNames=/\b(female|zira|samantha|susan|hazel|aria|jenny|eva|heera|kalpana|lekha|swara|aditi|neerja|priya|victoria|karen|moira|tessa)\b/i;
+   const wantedNames=gender==='male'?maleNames:femaleNames;
+   const oppositeNames=gender==='male'?femaleNames:maleNames;
+   const genderMatch=matching.filter(v=>wantedNames.test(v.name));
+   const neutralPool=(preferred.length?preferred:matching).filter(v=>!oppositeNames.test(v.name));
+   const chosenPool=genderMatch.length?genderMatch:(neutralPool.length?neutralPool:(preferred.length?preferred:voices));
    utterance.voice=chosenPool.find(v=>/google|microsoft|natural|neural/i.test(v.name))||chosenPool.find(v=>v.localService)||chosenPool[0]||null;
    utterance.rate=0.88;utterance.pitch=gender==='male'?0.72:1.12;callSpeaking=true;
-   setCallStatus('Preparing voice reply…');
+   setCallStatus(gender==='male'&&!genderMatch.length?'No clearly named English male voice found; using the closest available voice…':'Preparing voice reply…');
    utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
    utterance.onend=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,500);}};
    utterance.onerror=(e)=>{callSpeaking=false;if(callActive){setCallStatus('Voice playback error: '+(e.error||'unknown')+'. Check Windows/browser volume.');setTimeout(startCallListening,1000);}};
