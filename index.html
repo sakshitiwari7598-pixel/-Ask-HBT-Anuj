@@ -409,23 +409,33 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    synth.speak(utterance);
   }
   if(CallSR){
-   callRecognition=new CallSR();callRecognition.continuous=false;callRecognition.interimResults=false;
-   callRecognition.onstart=()=>setCallStatus('Listening… speak now');
+   let callTranscript='';
+   callRecognition=new CallSR();callRecognition.continuous=true;callRecognition.interimResults=true;
+   callRecognition.onstart=()=>setCallStatus('Listening… speak your full question');
    callRecognition.onresult=e=>{
-    const spoken=Array.from(e.results).map(x=>x[0].transcript).join(' ').trim();
-    if(!spoken||!callActive)return;
-    callProcessing=true;setCallStatus('You: '+spoken);
-    input.value=spoken;
-    if(typeof window.hbtSendMessage==='function'){
-     Promise.resolve(window.hbtSendMessage()).catch(()=>{}).finally(()=>{callProcessing=false;});
-    }else{callProcessing=false;setCallStatus('Could not send your message.');}
+    let interim='';
+    for(let n=e.resultIndex;n<e.results.length;n++){
+     const part=e.results[n][0].transcript.trim();
+     if(e.results[n].isFinal&&part)callTranscript+=(callTranscript?' ':'')+part;
+     else interim+=(interim?' ':'')+part;
+    }
+    const shown=(callTranscript+' '+interim).trim();
+    if(shown&&callActive)setCallStatus('Heard: '+shown);
    };
    callRecognition.onerror=e=>{
     if(!callActive)return;
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){setCallStatus('Microphone permission is needed. Allow it in your browser, then try again.');endVoiceCall();}
     else if(e.error!=='no-speech'&&e.error!=='aborted')setCallStatus('Voice input issue: '+e.error);
    };
-   callRecognition.onend=()=>{if(callActive&&!callMuted&&!callProcessing&&!callSpeaking)setTimeout(startCallListening,500);};
+   callRecognition.onend=()=>{
+    const spoken=callTranscript.trim();callTranscript='';
+    if(callActive&&!callMuted&&!callProcessing&&!callSpeaking&&spoken){
+     callProcessing=true;setCallStatus('You: '+spoken);input.value=spoken;
+     if(typeof window.hbtSendMessage==='function'){
+      Promise.resolve(window.hbtSendMessage()).catch(()=>{}).finally(()=>{callProcessing=false;if(callActive&&!callMuted&&!callSpeaking)setTimeout(startCallListening,600);});
+     }else{callProcessing=false;setCallStatus('Could not send your message.');}
+    }else if(callActive&&!callMuted&&!callProcessing&&!callSpeaking){setTimeout(startCallListening,500);}
+   };
   }else{callBtn.disabled=true;callBtn.title='Voice calls need a browser with speech recognition support, such as Chrome.';}
   callBtn.onclick=()=>{
    if(!CallSR||!('speechSynthesis' in window)){setCallStatus('Voice calling is not supported in this browser. Try Chrome.');return;}
