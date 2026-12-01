@@ -53,7 +53,7 @@
   <div class="hbt-privacy">Your learning companion · Learn • Grow • Shine</div>
  </aside>
  <main class="hbt-main">
-  <header class="hbt-top"><div style="display:flex;align-items:center;gap:10px"><button class="hbt-menu" id="hbt-menu" aria-label="Open chat history">☰</button><strong>HBT ANUJ</strong></div><div class="hbt-top-actions"><button type="button" class="hbt-settings-btn" id="hbt-open-settings" aria-label="Open settings">⚙️ Settings</button><span>AI learning companion</span><a class="hbt-download" href="https://github.com/sakshitiwari7598-pixel/-Ask-HBT-Anuj/releases/download/v1.1.0/app-debug.apk" download>↓ Download APK</a>
+  <header class="hbt-top"><div style="display:flex;align-items:center;gap:10px"><button class="hbt-menu" id="hbt-menu" aria-label="Open chat history">☰</button><strong>HBT ANUJ</strong></div><div class="hbt-top-actions"><button type="button" class="hbt-study-open" id="hbt-study-open">🎓 Study Mode</button><button type="button" class="hbt-settings-btn" id="hbt-open-settings" aria-label="Open settings">⚙️ Settings</button><span>AI learning companion</span><a class="hbt-download" href="https://github.com/sakshitiwari7598-pixel/-Ask-HBT-Anuj/releases/download/v1.1.0/app-debug.apk" download>↓ Download APK</a>
   <script>/* Hide APK download options only inside Android WebView; keep them on the website. */if(/;\s*wv\)/i.test(navigator.userAgent)){document.currentScript.previousElementSibling.style.display="none";document.documentElement.classList.add("hbt-android-app");}</script></div></header>
   <div class="hbt-feed" id="hbt-feed">
    <div class="hbt-welcome" id="hbt-welcome"><h1>What can I help you with?</h1><p>Ask a question, create notes, practise for exams, or talk through a topic — all in one chat.</p>
@@ -484,7 +484,23 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   window.addEventListener('beforeunload',()=>{if(callActive)endVoiceCall();});
  
 })();
-</script></body></html>
+</script>
+<div class="hbt-study-overlay" id="hbt-study-overlay" aria-hidden="true">
+ <section class="hbt-study-panel" role="dialog" aria-modal="true" aria-labelledby="hbt-study-title">
+  <div class="hbt-study-head"><div><span class="hbt-study-kicker">PERSONAL AI TUTOR</span><h2 id="hbt-study-title">🎓 Study Mode</h2><p>Choose your goal. HBT ANUJ will guide you step by step.</p></div><button type="button" class="hbt-study-close" id="hbt-study-close" aria-label="Close">×</button></div>
+  <div class="hbt-study-grid">
+   <label>Course / Exam<select id="hbt-study-course"><option value="class9">Class 9 · CBSE / NCERT</option><option value="jee2029">JEE Main 2029 · Class 11 + 12</option></select></label>
+   <label>Subject<select id="hbt-study-subject"><option>Mathematics</option><option>Science</option><option>All subjects</option></select></label>
+   <label>Study goal<select id="hbt-study-goal"><option value="teach">Teach me a topic</option><option value="practice">Practice questions</option><option value="revision">Revision notes</option><option value="test">Mock test</option><option value="doubt">Solve my doubts</option></select></label>
+   <label>Answer language<select id="hbt-study-language"><option value="simple English">Simple English</option><option value="Hinglish">Hinglish</option><option value="Hindi">Hindi</option></select></label>
+  </div>
+  <label class="hbt-study-topic-label" for="hbt-study-topic">Chapter / topic (optional)</label>
+  <input id="hbt-study-topic" class="hbt-study-topic" type="text" placeholder="e.g. Motion, Polynomials, Calculus, Chemical Bonding">
+  <div class="hbt-study-tip" id="hbt-study-tip">📘 Class 9 tutor: NCERT-aligned explanations, examples, diagrams in text, and exam-ready answers.</div>
+  <button type="button" class="hbt-study-start" id="hbt-study-start">Start learning →</button>
+  <p class="hbt-study-foot">You can change your topic or ask follow-up questions anytime.</p>
+ </section>
+</div></body></html>
 <style>
 /* Make selected theme colour visible on chat message bubbles */
 #hbt-chat-app .hbt-msg.user .hbt-bubble{
@@ -527,3 +543,66 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
 .hbt-custom-picker input[type="color"]{width:58px;height:42px;border:0;padding:0;background:transparent;cursor:pointer}
 .hbt-custom-picker span{font-size:13px;color:#dce7fa;font-weight:700;letter-spacing:.5px}
 </style>
+
+<style>
+.hbt-study-open{border:1px solid #4d6a83;background:linear-gradient(120deg,#263b58,#17434a);color:#eaffff;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.hbt-study-open:hover{border-color:#5de1dc;filter:brightness(1.12)}
+.hbt-study-overlay{position:fixed;inset:0;z-index:10001;background:#030712d9;display:none;align-items:center;justify-content:center;padding:16px}
+.hbt-study-overlay.open{display:flex}
+.hbt-study-panel{width:min(560px,100%);max-height:90vh;overflow:auto;background:linear-gradient(150deg,#151f32,#0d1727);border:1px solid #3b4d6b;border-radius:22px;padding:22px;box-shadow:0 28px 100px #000b}
+.hbt-study-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start;margin-bottom:18px}
+.hbt-study-kicker{font-size:10px;font-weight:900;letter-spacing:1.8px;color:#5de1dc}
+.hbt-study-head h2{font-size:24px;margin:5px 0}
+.hbt-study-head p,.hbt-study-foot{font-size:12px;color:#9baac1;margin:0}
+.hbt-study-close{border:0;background:#26334a;color:white;border-radius:10px;width:36px;height:36px;font-size:23px;cursor:pointer}
+.hbt-study-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.hbt-study-grid label,.hbt-study-topic-label{display:grid;gap:7px;color:#c7d2e5;font-size:12px;font-weight:700}
+.hbt-study-grid select,.hbt-study-topic{width:100%;min-width:0;background:#0a1220;color:#eef3ff;border:1px solid #354660;border-radius:10px;padding:12px;outline:none}
+.hbt-study-topic-label{margin-top:15px}
+.hbt-study-tip{margin:15px 0;padding:12px;border:1px solid #2e5260;background:#102a34;border-radius:12px;color:#c8f3ef;font-size:12px}
+.hbt-study-start{width:100%;border:0;border-radius:12px;padding:13px;background:linear-gradient(110deg,#a18aff,#5de1dc);color:#101426;font-weight:900;cursor:pointer}
+.hbt-study-foot{text-align:center;margin-top:11px}
+@media(max-width:600px){.hbt-study-open{padding:8px 9px;font-size:11px}.hbt-top-actions{gap:7px}.hbt-top-actions>span{display:none}.hbt-study-grid{grid-template-columns:1fr}.hbt-study-panel{padding:17px}}
+</style>
+<script>
+(function(){
+ const overlay=document.getElementById('hbt-study-overlay');
+ const open=document.getElementById('hbt-study-open');
+ const close=document.getElementById('hbt-study-close');
+ const course=document.getElementById('hbt-study-course');
+ const subject=document.getElementById('hbt-study-subject');
+ const goal=document.getElementById('hbt-study-goal');
+ const language=document.getElementById('hbt-study-language');
+ const topic=document.getElementById('hbt-study-topic');
+ const tip=document.getElementById('hbt-study-tip');
+ const subjectOptions={
+  class9:['Mathematics','Science','Physics','Chemistry','Biology','Social Science','English','Hindi','All subjects'],
+  jee2029:['Physics','Chemistry','Mathematics','All three subjects']
+ };
+ function refreshStudyOptions(){
+  const previous=subject.value;
+  subject.replaceChildren();
+  subjectOptions[course.value].forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent=name;subject.append(option);});
+  if(subjectOptions[course.value].includes(previous))subject.value=previous;
+  tip.textContent=course.value==='class9'?'📘 Class 9 tutor: NCERT/CBSE-aligned explanations, worked examples, diagrams in text, and exam-ready answers.':'🚀 JEE Main 2029 tutor: concept clarity, Physics–Chemistry–Maths practice, stepwise solutions, and exam-level questions.';
+ }
+ function show(){overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');refreshStudyOptions();topic.focus();}
+ function hide(){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}
+ open.addEventListener('click',show);close.addEventListener('click',hide);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)hide();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))hide();});
+ course.addEventListener('change',refreshStudyOptions);
+ document.getElementById('hbt-study-start').addEventListener('click',()=>{
+  const level=course.value==='class9'?'Class 9, CBSE/NCERT':'JEE Main 2029 preparation for Class 11 and 12';
+  const subjectName=subject.value;
+  const goalText={teach:'Teach the topic from the basics, in a logical sequence. Explain every important concept simply, use relatable examples, show formulas and explain each symbol. Check my understanding with short questions after each major concept.',practice:'Give me practice questions one at a time. Start at an appropriate level, wait for my answer, check it, explain mistakes, and gradually increase difficulty. Do not reveal the answer before I try.',revision:'Create complete but clear revision notes with headings, definitions, key concepts, formulas, solved examples, common mistakes, and a quick revision checklist. Keep facts accurate and syllabus-focused.',test:'Create an exam-style mock test with clear instructions, marks, and a balanced difficulty level. Ask one question at a time, do not show answers until I submit, then evaluate my answers and give a score with explanations.',doubt:'Act as my doubt-solving tutor. Ask me to share the exact question if needed, then solve it step by step and explain why each step is used.'}[goal.value];
+  const topicText=topic.value.trim();
+  const prompt='STUDY MODE ON. My course/exam: '+level+'. Subject: '+subjectName+'. Goal: '+goal.options[goal.selectedIndex].text+'. Reply in '+language.value+'. '+goalText+' Follow these teaching rules: use age-appropriate language; be patient and encouraging; never skip calculation steps; distinguish syllabus facts from extra information; if a chapter/topic is not specified, ask me which one before starting; do not invent textbook content or claim an exact official syllabus point unless certain. '+(topicText?'My chapter/topic is: '+topicText+'. ':'')+'Begin the session now.';
+  hide();
+  const input=document.getElementById('hbt-input');
+  input.value=prompt;input.focus();
+  if(typeof window.hbtSendMessage==='function')window.hbtSendMessage();
+ });
+ refreshStudyOptions();
+})();
+</script>
