@@ -392,7 +392,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    const prefix=utterance.lang.toLowerCase().split('-')[0];
    const voices=window.speechSynthesis.getVoices();
    utterance.voice=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix))||null;
-   utterance.rate=1;utterance.pitch=1;
+   utterance.rate=1;utterance.pitch=1;callSpeaking=true;
    utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
    utterance.onend=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,450);}};
    utterance.onerror=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,700);}};
