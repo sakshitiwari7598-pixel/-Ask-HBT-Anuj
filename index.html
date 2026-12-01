@@ -395,7 +395,9 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    utterance.rate=1;utterance.pitch=1;callSpeaking=true;
    utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
    utterance.onend=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,450);}};
-   utterance.onerror=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,700);}};
+   utterance.onerror=(e)=>{callSpeaking=false;if(callActive){setCallStatus('Voice playback error: '+(e.error||'unknown')+'. Check browser/device audio.');setTimeout(startCallListening,1000);}};
+   utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
+   window.speechSynthesis.resume();
    window.speechSynthesis.speak(utterance);
   }
   if(CallSR){
@@ -436,10 +438,10 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    window.hbtSendMessage=async function(){
     await sendWithVoice();
     if(callActive){
-     const last=document.getElementById('hbt-feed')?.lastElementChild;
-     const bubble=last&&last.querySelector('.hbt-bubble');
+     const bubbles=document.querySelectorAll('#hbt-feed .hbt-msg.assistant .hbt-bubble');
+     const bubble=bubbles.length?bubbles[bubbles.length-1]:null;
      if(bubble){const copy=bubble.cloneNode(true);copy.querySelectorAll('button').forEach(b=>b.remove());speakCallAnswer(copy.innerText||copy.textContent);}
-     else{callProcessing=false;setCallStatus('Listening…');setTimeout(startCallListening,400);}
+     else{callProcessing=false;setCallStatus('No answer text found. Listening…');setTimeout(startCallListening,400);}
     }
    };
   }
