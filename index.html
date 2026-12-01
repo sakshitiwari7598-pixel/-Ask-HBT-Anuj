@@ -352,6 +352,99 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    try{await original();}finally{window.HBT_PENDING_ATTACHMENTS={};pending={imageData:'',imageName:'',pdfText:'',pdfName:''};show(lastImageData?'📷 Photo context is kept for follow-up questions in this chat.':'');}
   };
  }
+
+  // Call-style voice conversation: speech input and spoken AI replies.
+  const callBtn=document.createElement('button');
+  callBtn.type='button';callBtn.id='hbt-voice-call-btn';callBtn.className='hbt-tool-btn';
+  callBtn.textContent='📞';callBtn.title='Start voice call';callBtn.setAttribute('aria-label','Start voice call');
+  if(micBtn.parentNode)micBtn.insertAdjacentElement('afterend',callBtn);
+  const callPanel=document.createElement('div');
+  callPanel.id='hbt-voice-call-panel';
+  callPanel.innerHTML='<div class="hbt-call-card"><div class="hbt-call-orb">✦</div><h3>HBT ANUJ Voice Call</h3><p id="hbt-call-status" aria-live="polite">Ready to talk</p><div class="hbt-call-actions"><button type="button" id="hbt-call-mute">Mute mic</button><button type="button" id="hbt-call-end">End call</button></div><small>Speak naturally. HBT will listen and reply aloud.</small></div>';
+  document.body.appendChild(callPanel);
+  const callStyle=document.createElement('style');
+  callStyle.textContent='#hbt-voice-call-panel{display:none;position:fixed;inset:0;z-index:9999;background:#050914eF;align-items:center;justify-content:center;padding:20px}#hbt-voice-call-panel.open{display:flex}.hbt-call-card{width:min(360px,100%);text-align:center;background:#111827;color:#eef3ff;border:1px solid #465779;border-radius:24px;padding:28px 22px;box-shadow:0 24px 90px #000b}.hbt-call-orb{width:86px;height:86px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:radial-gradient(circle,var(--hbt-accent,#9b8cff),#26334a);box-shadow:0 0 35px color-mix(in srgb,var(--hbt-accent,#9b8cff) 45%,transparent)}.hbt-call-card h3{margin:0 0 8px}.hbt-call-card p{color:#aebbd2;min-height:22px}.hbt-call-actions{display:flex;gap:12px;justify-content:center;margin:20px 0}.hbt-call-actions button{border:0;border-radius:22px;padding:12px 20px;font-weight:700;cursor:pointer}.hbt-call-actions #hbt-call-end{background:#e05262;color:white}.hbt-call-actions #hbt-call-mute{background:#293750;color:white}.hbt-call-card small{color:#9ba9c0}#hbt-voice-call-btn{border-color:var(--hbt-accent,#9b8cff)}#hbt-voice-call-btn:disabled{opacity:.45;cursor:not-allowed}';
+  document.head.appendChild(callStyle);
+  const callStatus=callPanel.querySelector('#hbt-call-status');
+  const muteBtn=callPanel.querySelector('#hbt-call-mute');
+  const langForVoice={english:'en-IN',hindi:'hi-IN',hinglish:'hi-IN',bengali:'bn-IN',telugu:'te-IN',marathi:'mr-IN',tamil:'ta-IN',urdu:'ur-IN',gujarati:'gu-IN',kannada:'kn-IN',odia:'or-IN',malayalam:'ml-IN',punjabi:'pa-IN',assamese:'as-IN',maithili:'hi-IN',sanskrit:'hi-IN',nepali:'ne-NP',arabic:'ar-SA',spanish:'es-ES',french:'fr-FR',portuguese:'pt-PT'};
+  const selectedVoiceLang=()=>langForVoice[(localStorage.getItem('hbt_language')||'English').toLowerCase()]||'en-IN';
+  const CallSR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let callRecognition=null,callActive=false,callMuted=false,callProcessing=false,callSpeaking=false;
+  const setCallStatus=t=>{callStatus.textContent=t;};
+  function startCallListening(){
+   if(!callActive||callMuted||callProcessing||callSpeaking||!callRecognition)return;
+   try{callRecognition.lang=selectedVoiceLang();callRecognition.start();}catch(e){}
+  }
+  function endVoiceCall(){
+   callActive=false;callProcessing=false;callSpeaking=false;
+   if(callRecognition){try{callRecognition.abort();}catch(e){}}
+   if('speechSynthesis' in window)window.speechSynthesis.cancel();
+   callPanel.classList.remove('open');callBtn.classList.remove('recording');callBtn.textContent='📞';
+   callBtn.title='Start voice call';muteBtn.textContent='Mute mic';
+  }
+  function speakCallAnswer(text){
+   if(!callActive||!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance)return;
+   const clean=String(text||'').replace(/<[^>]*>/g,' ').replace(/[*_#`]/g,' ').replace(/https?:\/\/\S+/g,' link ').replace(/\s+/g,' ').trim();
+   if(!clean){callSpeaking=false;setCallStatus('Listening…');setTimeout(startCallListening,350);return;}
+   window.speechSynthesis.cancel();
+   const utterance=new SpeechSynthesisUtterance(clean);utterance.lang=selectedVoiceLang();
+   const prefix=utterance.lang.toLowerCase().split('-')[0];
+   const voices=window.speechSynthesis.getVoices();
+   utterance.voice=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix))||null;
+   utterance.rate=1;utterance.pitch=1;
+   utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
+   utterance.onend=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,450);}};
+   utterance.onerror=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,700);}};
+   window.speechSynthesis.speak(utterance);
+  }
+  if(CallSR){
+   callRecognition=new CallSR();callRecognition.continuous=false;callRecognition.interimResults=false;
+   callRecognition.onstart=()=>setCallStatus('Listening… speak now');
+   callRecognition.onresult=e=>{
+    const spoken=Array.from(e.results).map(x=>x[0].transcript).join(' ').trim();
+    if(!spoken||!callActive)return;
+    callProcessing=true;setCallStatus('You: '+spoken);
+    input.value=spoken;
+    if(typeof window.hbtSendMessage==='function'){
+     Promise.resolve(window.hbtSendMessage()).catch(()=>{}).finally(()=>{callProcessing=false;});
+    }else{callProcessing=false;setCallStatus('Could not send your message.');}
+   };
+   callRecognition.onerror=e=>{
+    if(!callActive)return;
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){setCallStatus('Microphone permission is needed. Allow it in your browser, then try again.');endVoiceCall();}
+    else if(e.error!=='no-speech'&&e.error!=='aborted')setCallStatus('Voice input issue: '+e.error);
+   };
+   callRecognition.onend=()=>{if(callActive&&!callMuted&&!callProcessing&&!callSpeaking)setTimeout(startCallListening,500);};
+  }else{callBtn.disabled=true;callBtn.title='Voice calls need a browser with speech recognition support, such as Chrome.';}
+  callBtn.onclick=()=>{
+   if(!CallSR||!('speechSynthesis' in window)){setCallStatus('Voice calling is not supported in this browser. Try Chrome.');return;}
+   callActive=true;callMuted=false;callProcessing=false;callSpeaking=false;
+   callPanel.classList.add('open');callBtn.classList.add('recording');callBtn.textContent='📞';callBtn.title='Voice call active';
+   setCallStatus('Connecting… allow microphone access if asked.');
+   startCallListening();
+  };
+  muteBtn.onclick=()=>{
+   callMuted=!callMuted;muteBtn.textContent=callMuted?'Unmute mic':'Mute mic';
+   if(callMuted){if(callRecognition)try{callRecognition.stop();}catch(e){}setCallStatus('Microphone muted.');}
+   else{setCallStatus('Listening…');startCallListening();}
+  };
+  callPanel.querySelector('#hbt-call-end').onclick=endVoiceCall;
+  // Speak each newly generated assistant reply only during an active call.
+  const sendWithVoice=window.hbtSendMessage;
+  if(typeof sendWithVoice==='function'){
+   window.hbtSendMessage=async function(){
+    await sendWithVoice();
+    if(callActive){
+     const last=feed.lastElementChild;
+     const bubble=last&&last.querySelector('.hbt-bubble');
+     if(bubble){const copy=bubble.cloneNode(true);copy.querySelectorAll('button').forEach(b=>b.remove());speakCallAnswer(copy.innerText||copy.textContent);}
+     else{callProcessing=false;setCallStatus('Listening…');setTimeout(startCallListening,400);}
+    }
+   };
+  }
+  window.addEventListener('beforeunload',()=>{if(callActive)endVoiceCall();});
+ 
 })();
 </script></body></html>
 <style>
