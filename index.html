@@ -394,10 +394,14 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    synth.cancel();synth.resume();
    const utterance=new window.SpeechSynthesisUtterance(clean);
    utterance.lang=selectedVoiceLang();
-   const prefix=utterance.lang.toLowerCase().split('-')[0];
+   const locale=utterance.lang.toLowerCase();
+   const prefix=locale.split('-')[0];
    const voices=synth.getVoices();
-   utterance.voice=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix))||voices[0]||null;
-   utterance.rate=1;utterance.pitch=1;callSpeaking=true;
+   const matching=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix));
+   const exact=matching.filter(v=>v.lang.toLowerCase()===locale);
+   const preferred=exact.length?exact:matching;
+   utterance.voice=preferred.find(v=>/google|microsoft|natural|neural/i.test(v.name))||preferred.find(v=>v.localService)||preferred[0]||voices.find(v=>/google|microsoft|natural|neural/i.test(v.name))||voices[0]||null;
+   utterance.rate=0.88;utterance.pitch=1.04;callSpeaking=true;
    setCallStatus('Preparing voice reply…');
    utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
    utterance.onend=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,500);}};
