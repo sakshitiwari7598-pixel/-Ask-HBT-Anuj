@@ -497,8 +497,19 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   <label class="hbt-study-topic-label" for="hbt-study-topic">Chapter / topic (optional)</label>
   <input id="hbt-study-topic" class="hbt-study-topic" type="text" placeholder="e.g. Motion, Polynomials, Calculus, Chemical Bonding">
   <div class="hbt-study-tip" id="hbt-study-tip">📘 Class 9 tutor: NCERT-aligned explanations, examples, diagrams in text, and exam-ready answers.</div>
+  <button type="button" class="hbt-study-start hbt-video-create" id="hbt-video-create">🎬 Create Video Lesson</button>
   <button type="button" class="hbt-study-start" id="hbt-study-start">Start learning →</button>
   <p class="hbt-study-foot">You can change your topic or ask follow-up questions anytime.</p>
+ </section>
+</div>
+<div class="hbt-video-overlay" id="hbt-video-overlay" aria-hidden="true">
+ <section class="hbt-video-window" role="dialog" aria-modal="true" aria-labelledby="hbt-video-title">
+  <header class="hbt-video-header"><div><span class="hbt-study-kicker">HBT ANUJ • AI VIDEO TEACHER</span><h2 id="hbt-video-title">Your visual lesson</h2><p id="hbt-video-subtitle">Images, diagrams, animation and voice narration</p></div><button type="button" class="hbt-study-close" id="hbt-video-close" aria-label="Close video">×</button></header>
+  <div class="hbt-video-stage" id="hbt-video-stage"><div class="hbt-video-loading">🎬 Your lesson will appear here.</div></div>
+  <div class="hbt-video-caption" id="hbt-video-caption">Choose a topic and create your video lesson.</div>
+  <div class="hbt-video-progress"><span id="hbt-video-progress-fill"></span></div>
+  <div class="hbt-video-controls"><button type="button" id="hbt-video-prev">← Previous</button><button type="button" id="hbt-video-play" class="primary">▶ Play lesson</button><button type="button" id="hbt-video-next">Next →</button><span id="hbt-video-count">0 / 0</span></div>
+  <p class="hbt-video-note" id="hbt-video-note">Narration uses the voice selected in HBT Settings. Keep this tab open while the lesson plays.</p>
  </section>
 </div></body></html>
 <style>
@@ -610,5 +621,114 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   if(typeof window.hbtSendMessage==='function')window.hbtSendMessage();
  });
  refreshStudyOptions();
+})();
+</script>
+
+<style>
+.hbt-video-create{margin-top:9px;background:linear-gradient(110deg,#194c55,#373064);color:#e8ffff;border:1px solid #4f9b9d}
+.hbt-video-overlay{position:fixed;inset:0;z-index:10003;background:#020611ed;display:none;align-items:center;justify-content:center;padding:14px}
+.hbt-video-overlay.open{display:flex}
+.hbt-video-window{width:min(900px,100%);max-height:94vh;overflow:auto;background:linear-gradient(145deg,#111d31,#0b1424);border:1px solid #3a506d;border-radius:20px;padding:18px;box-shadow:0 28px 100px #000c;color:#eef4ff}
+.hbt-video-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.hbt-video-header h2{font-size:21px;margin:5px 0}.hbt-video-header p{font-size:12px;color:#9eacc4;margin:0}
+.hbt-video-stage{position:relative;min-height:300px;aspect-ratio:16/9;overflow:hidden;border-radius:15px;background:radial-gradient(circle at 75% 20%,#25436a,#111a30 55%,#090f1d);display:flex;align-items:center;justify-content:center}
+.hbt-video-scene{position:absolute;inset:0;padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;animation:hbtSceneIn .55s ease both}
+.hbt-video-scene h3{font-size:clamp(18px,3vw,30px);line-height:1.15;margin:0 0 12px;color:#fff}
+.hbt-video-scene p{font-size:clamp(12px,1.6vw,16px);line-height:1.55;color:#d7e5fa;margin:0}
+.hbt-video-points{margin:12px 0 0;padding-left:18px;color:#aeece5;font-size:clamp(11px,1.4vw,14px);line-height:1.55}
+.hbt-video-illustration{width:100%;max-height:245px;filter:drop-shadow(0 12px 24px #0007);animation:hbtFloat 4s ease-in-out infinite}
+.hbt-video-formula{display:inline-block;margin-top:12px;padding:8px 12px;border:1px solid #6a7bb0;border-radius:10px;background:#172746;color:#fff;font-weight:800;font-size:clamp(14px,2vw,20px)}
+.hbt-video-caption{padding:12px 3px 8px;color:#e4edff;min-height:46px;font-size:13px;line-height:1.5}
+.hbt-video-progress{height:5px;border-radius:10px;background:#27364e;overflow:hidden}.hbt-video-progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#a18aff,#5de1dc);transition:width .25s}
+.hbt-video-controls{display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:13px}
+.hbt-video-controls button{border:1px solid #405472;background:#1b2a42;color:#edf5ff;padding:9px 13px;border-radius:10px;font-weight:700;cursor:pointer}
+.hbt-video-controls button.primary{background:linear-gradient(110deg,#a18aff,#5de1dc);color:#101426;border:0;min-width:125px}
+.hbt-video-controls span{font-size:11px;color:#9eacc4;margin-left:5px}
+.hbt-video-note{font-size:11px;line-height:1.45;color:#94a5bd;text-align:center;margin:12px 0 0}
+.hbt-video-loading{color:#c7d5ed;text-align:center;padding:24px}
+@keyframes hbtSceneIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes hbtFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(max-width:620px){.hbt-video-window{padding:12px}.hbt-video-stage{min-height:370px;aspect-ratio:auto}.hbt-video-scene{grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:17px;gap:5px}.hbt-video-scene h3{font-size:21px}.hbt-video-scene p{font-size:13px}.hbt-video-illustration{max-height:185px}.hbt-video-controls{gap:6px}.hbt-video-controls button{padding:8px 10px}}
+</style>
+
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const overlay=$('hbt-video-overlay'),stage=$('hbt-video-stage'),caption=$('hbt-video-caption');
+ if(!overlay||!$('hbt-video-create'))return;
+ let scenes=[],index=0,playing=false,utterance=null,lessonTimer=null;
+ const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ function closeVideo(){playing=false;clearTimeout(lessonTimer);if('speechSynthesis'in window)window.speechSynthesis.cancel();overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}
+ function showVideo(){overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');}
+ function svgFor(type){
+  const common='<defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72e4df"/><stop offset="1" stop-color="#9b8cff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  const art={
+   force:'<path d="M45 190h310" stroke="#8ca5c8" stroke-width="5"/><rect x="120" y="112" width="105" height="75" rx="13" fill="url(#vg)"/><path d="M225 145h105m-22-17 22 17-22 17" stroke="#ffd166" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="145" cy="194" r="13" fill="#d7e5fa"/><circle cx="200" cy="194" r="13" fill="#d7e5fa"/><text x="265" y="112" fill="#ffd166" font-size="17">Force</text>',
+   atom:'<circle cx="200" cy="145" r="24" fill="#ffd166" filter="url(#glow)"/><ellipse cx="200" cy="145" rx="135" ry="55" fill="none" stroke="#72e4df" stroke-width="4"/><ellipse cx="200" cy="145" rx="135" ry="55" fill="none" stroke="#a18aff" stroke-width="4" transform="rotate(60 200 145)"/><ellipse cx="200" cy="145" rx="135" ry="55" fill="none" stroke="#ff9f7a" stroke-width="4" transform="rotate(-60 200 145)"/><circle cx="335" cy="145" r="9" fill="#72e4df"/><circle cx="132" cy="77" r="9" fill="#a18aff"/>',
+   graph:'<path d="M55 35v245h300" stroke="#d7e5fa" stroke-width="4" fill="none"/><path d="M70 250 Q135 240 170 190 T260 95 T340 55" stroke="url(#vg)" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M170 190v90M55 190h115" stroke="#ffd166" stroke-dasharray="7 7" stroke-width="3"/><circle cx="170" cy="190" r="8" fill="#ffd166"/>',
+   cell:'<circle cx="200" cy="145" r="112" fill="#5bd6b5" fill-opacity=".22" stroke="#72e4df" stroke-width="7"/><ellipse cx="205" cy="145" rx="46" ry="38" fill="#a18aff" stroke="#d8ccff" stroke-width="4"/><circle cx="120" cy="105" r="15" fill="#ffd166"/><circle cx="260" cy="205" r="13" fill="#ff9f7a"/><path d="M115 180q35-35 55 0t45 0" stroke="#72e4df" stroke-width="8" fill="none"/>',
+   earth:'<circle cx="200" cy="145" r="105" fill="#2f86b7" stroke="#72e4df" stroke-width="5"/><path d="M130 80l35-20 30 17-7 28-30 9-16 30-24-13-10-31zm80 83 30-19 38 9 18 30-25 24-33-5-18-22z" fill="#72d6a0"/><path d="M55 145h290M200 35v220" stroke="#fff" stroke-opacity=".5" stroke-dasharray="5 7" stroke-width="2"/>',
+   molecule:'<g stroke="#72e4df" stroke-width="9"><path d="M120 145l80-65 80 65-80 65z"/></g><circle cx="120" cy="145" r="25" fill="#ff9f7a"/><circle cx="200" cy="80" r="25" fill="#a18aff"/><circle cx="280" cy="145" r="25" fill="#ffd166"/><circle cx="200" cy="210" r="25" fill="#72e4df"/>',
+   math:'<path d="M65 85h260M65 145h260M65 205h260" stroke="#5b6d8b" stroke-width="2"/><text x="195" y="130" text-anchor="middle" fill="#fff" font-size="52" font-weight="bold">x² + y²</text><text x="195" y="190" text-anchor="middle" fill="#72e4df" font-size="30">= r²</text>',
+   generic:'<circle cx="200" cy="145" r="100" fill="#253d63" stroke="#72e4df" stroke-width="5"/><path d="M120 150l50 50 110-120" fill="none" stroke="#ffd166" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="200" cy="145" r="125" fill="none" stroke="#a18aff" stroke-dasharray="8 12" stroke-width="3"/>'
+  };
+  return '<svg class="hbt-video-illustration" viewBox="0 0 400 290" role="img" aria-label="Educational animated diagram">'+common+(art[type]||art.generic)+'</svg>';
+ }
+ function renderScene(){
+  if(!scenes.length)return;
+  const scene=scenes[index],title=escapeHTML(scene.title||('Scene '+(index+1))),body=escapeHTML(scene.explanation||scene.narration||''),points=Array.isArray(scene.points)?scene.points.slice(0,3):[];
+  const formula=scene.formula?'<div class="hbt-video-formula">'+escapeHTML(scene.formula)+'</div>':'';
+  stage.innerHTML='<div class="hbt-video-scene"><div><h3>'+title+'</h3><p>'+body+'</p>'+(points.length?'<ul class="hbt-video-points">'+points.map(p=>'<li>'+escapeHTML(p)+'</li>').join('')+'</ul>':'')+formula+'</div><div>'+svgFor(scene.visualType||'generic')+'</div></div>';
+  caption.textContent=scene.narration||scene.explanation||'';
+  $('hbt-video-count').textContent=(index+1)+' / '+scenes.length;
+  $('hbt-video-progress-fill').style.width=((index+1)/scenes.length*100)+'%';
+  $('hbt-video-title').textContent=scene.lessonTitle||$('hbt-study-topic').value.trim()||'Your visual lesson';
+  $('hbt-video-subtitle').textContent='Scene '+(index+1)+' • '+(scene.durationSeconds||20)+' sec approx.';
+  $('hbt-video-prev').disabled=index===0;$('hbt-video-next').disabled=index===scenes.length-1;
+ }
+ function voiceFor(text){
+  if(!('speechSynthesis'in window)||!window.SpeechSynthesisUtterance)return false;
+  const utter=new SpeechSynthesisUtterance(text);const lang=(localStorage.getItem('hbt_language')||'English').toLowerCase();
+  const map={english:'en-IN',hindi:'hi-IN',hinglish:'hi-IN',bengali:'bn-IN',telugu:'te-IN',marathi:'mr-IN',tamil:'ta-IN',urdu:'ur-IN',gujarati:'gu-IN',kannada:'kn-IN',odia:'or-IN',malayalam:'ml-IN',punjabi:'pa-IN',assamese:'as-IN',maithili:'hi-IN',sanskrit:'hi-IN',nepali:'ne-NP',arabic:'ar-SA',spanish:'es-ES',french:'fr-FR',portuguese:'pt-PT'};
+  utter.lang=map[lang]||'en-IN';const prefix=utter.lang.toLowerCase().split('-')[0],voices=speechSynthesis.getVoices(),matching=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix)),exact=matching.filter(v=>v.lang.toLowerCase()===utter.lang.toLowerCase()),preferred=exact.length?exact:matching;
+  const gender=localStorage.getItem('hbt_voice_gender')||'female';
+  const male=/\b(male|david|mark|guy|daniel|james|george|ravi|hemant|rishi|prabhat|madhur|aarav|arjun|veer|kabir|amit|rahul|andrew|alex|thomas|fred)\b/i;
+  const female=/\b(female|zira|samantha|susan|hazel|aria|jenny|eva|heera|kalpana|lekha|swara|aditi|neerja|priya|victoria|karen|moira|tessa)\b/i;
+  const wanted=gender==='male'?male:female,opposite=gender==='male'?female:male,found=matching.filter(v=>wanted.test(v.name)),neutral=(preferred.length?preferred:matching).filter(v=>!opposite.test(v.name)),pool=found.length?found:(neutral.length?neutral:(preferred.length?preferred:voices));
+  utter.voice=pool.find(v=>/google|microsoft|natural|neural/i.test(v.name))||pool.find(v=>v.localService)||pool[0]||null;utter.rate=.9;utter.pitch=gender==='male'?.72:1.12;return utter;
+ }
+ function speakScene(){
+  if(!scenes.length)return;const scene=scenes[index],textToSay=String(scene.narration||scene.explanation||scene.title||'').replace(/[*_#`]/g,' ');
+  if(!textToSay||!('speechSynthesis'in window)){nextScene();return;}
+  utterance=voiceFor(textToSay);if(!utterance){$('hbt-video-note').textContent='Speech is not supported in this browser. You can still read the lesson captions.';nextScene();return;}
+  utterance.onend=()=>{if(playing)nextScene();};utterance.onerror=()=>{if(playing){$('hbt-video-note').textContent='Voice playback stopped. Use the controls to continue.';playing=false;$('hbt-video-play').textContent='▶ Play lesson';}};
+  speechSynthesis.speak(utterance);$('hbt-video-play').textContent='Ⅱ Pause';
+ }
+ function nextScene(){if(!playing)return;if(index<scenes.length-1){index++;renderScene();speakScene();}else{playing=false;$('hbt-video-play').textContent='↻ Replay lesson';$('hbt-video-note').textContent='Lesson complete! Replay anytime.';}}
+ function play(){if(!scenes.length)return;if(playing){playing=false;speechSynthesis.cancel();$('hbt-video-play').textContent='▶ Play lesson';return;}if(index===scenes.length-1&&$('hbt-video-play').textContent.includes('Replay'))index=0;playing=true;renderScene();speakScene();}
+ function parseStoryboard(raw){
+  const clean=String(raw||'').replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();let data;
+  try{data=JSON.parse(clean);}catch(e){const a=clean.indexOf('{'),b=clean.lastIndexOf('}');if(a<0||b<=a)throw new Error('The AI could not format the video storyboard. Please try again.');data=JSON.parse(clean.slice(a,b+1));}
+  if(!Array.isArray(data.scenes)||!data.scenes.length)throw new Error('No video scenes were returned. Please try another topic.');
+  return data;
+ }
+ $('hbt-video-create').addEventListener('click',async()=>{
+  const course=$('hbt-study-course').value,level=({class9:'Class 9 CBSE NCERT',class10:'Class 10 CBSE NCERT',class11:'Class 11',class12:'Class 12',jee2029:'JEE Main 2029',jeeadvanced:'JEE Advanced'})[course]||course;
+  const subject=$('hbt-study-subject').value,topic=$('hbt-study-topic').value.trim();
+  if(!topic){$('hbt-study-topic').focus();$('hbt-study-tip').textContent='Please enter a chapter or topic first, so I can create the right visual lesson.';return;}
+  showVideo();stage.innerHTML='<div class="hbt-video-loading">✨ Creating your lesson storyboard…<br><br>HBT ANUJ is planning scenes, diagrams and narration.</div>';$('hbt-video-caption').textContent='Preparing your video lesson…';$('hbt-video-note').textContent='This may take a little while. Keep this window open.';
+  $('hbt-video-play').disabled=true;
+  const prompt='Create a complete narrated educational VIDEO STORYBOARD as valid JSON only. No markdown fences, no text outside JSON. Topic: '+topic+'. Course: '+level+'. Subject: '+subject+'. Teaching language: '+$('hbt-study-language').value+'. Visual style: a mix of educational illustrations, labelled diagrams and simple 3D-like vector scenes. Make the duration appropriate to topic complexity (about 2–8 minutes) with 5–9 scenes. JSON schema: {"title":"lesson title","scenes":[{"title":"short scene heading","explanation":"short on-screen explanation in selected language","narration":"natural spoken teacher narration, 35–65 words, selected language","points":["short point 1","short point 2"],"formula":"optional short formula or empty string","visualType":"force|atom|graph|cell|earth|molecule|math|generic","durationSeconds":20}]}. Use only suitable visualType. Ensure narration is accurate for course level, define symbols in formulas, build concept gradually, include a real-life example and a short recap in final scene. Avoid markdown in all JSON string values. Keep facts correct and do not invent syllabus claims.';
+  try{
+   const raw=await callAI(prompt,'You are the HBT ANUJ AI Video Teacher. Return strict JSON storyboard only. Do not add external image URLs.', 'tutor',[]);
+   const data=parseStoryboard(raw);scenes=data.scenes.slice(0,10).map((x,i)=>({...x,lessonTitle:data.title||topic,durationSeconds:Math.max(8,Math.min(60,Number(x.durationSeconds)||20))}));
+   index=0;renderScene();$('hbt-video-play').disabled=false;$('hbt-video-note').textContent='Storyboard ready • '+scenes.length+' scenes • automatic duration • '+(localStorage.getItem('hbt_voice_gender')||'female')+' voice from Settings.';
+   $('hbt-video-play').textContent='▶ Play lesson';$('hbt-video-prev').onclick=()=>{if(index>0){speechSynthesis.cancel();playing=false;index--;renderScene();$('hbt-video-play').textContent='▶ Play lesson';}};$('hbt-video-next').onclick=()=>{speechSynthesis.cancel();playing=false;if(index<scenes.length-1)index++;renderScene();$('hbt-video-play').textContent='▶ Play lesson';};
+  }catch(err){stage.innerHTML='<div class="hbt-video-loading">⚠️ '+escapeHTML(err.message||'Could not create this lesson.')+'</div>';$('hbt-video-note').textContent='Please check your connection and try again.';}
+ });
+ $('hbt-video-play').addEventListener('click',play);
+ $('hbt-video-close').addEventListener('click',closeVideo);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)closeVideo();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))closeVideo();});
 })();
 </script>
