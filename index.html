@@ -220,6 +220,11 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   <select class="hbt-language-select" id="hbt-language">
    <option>English</option><option>Hindi</option><option>Hinglish</option><option>Bengali</option><option>Telugu</option><option>Marathi</option><option>Tamil</option><option>Urdu</option><option>Gujarati</option><option>Kannada</option><option>Odia</option><option>Malayalam</option><option>Punjabi</option><option>Assamese</option><option>Maithili</option><option>Sanskrit</option><option>Nepali</option><option>Arabic</option><option>Spanish</option><option>French</option><option>Portuguese</option>
   </select>
+  <label class="hbt-setting-label" for="hbt-voice-gender">🗣️ Voice type</label>
+  <select class="hbt-language-select" id="hbt-voice-gender">
+   <option value="female">Female voice</option>
+   <option value="male">Male voice</option>
+  </select>
   <span class="hbt-setting-label">🎨 Theme colour</span>
   <div class="hbt-colours" id="hbt-colours">
    <button class="hbt-colour" data-theme="violet" style="--swatch:#9b8cff"><span></span>Violet</button>
@@ -245,6 +250,8 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  const overlay=document.getElementById('hbt-settings-overlay');
  const themes={violet:['#9b8cff','#5de1dc'],blue:['#60a5fa','#38bdf8'],green:['#4ade80','#2dd4bf'],pink:['#f472b6','#c084fc'],orange:['#fb923c','#facc15'],cyan:['#22d3ee','#67e8f9'],red:['#f87171','#fb7185'],gold:['#facc15','#f59e0b']};
  const language=document.getElementById('hbt-language');
+ const voiceGender=document.getElementById('hbt-voice-gender');
+ voiceGender.value=localStorage.getItem('hbt_voice_gender')||'female';
  let selectedTheme=localStorage.getItem('hbt_theme')||'violet';
  const customPicker=document.getElementById('hbt-custom-colour');
  const customHex=document.getElementById('hbt-custom-hex');
@@ -277,6 +284,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   localStorage.setItem('hbt_theme',selectedTheme);
   if(selectedTheme==='custom')localStorage.setItem('hbt_custom_colour',customPicker.value);
   localStorage.setItem('hbt_language',language.value);
+  localStorage.setItem('hbt_voice_gender',voiceGender.value);
   overlay.classList.remove('open');
   const btn=document.getElementById('hbt-save-settings');btn.textContent='Saved ✓';setTimeout(()=>btn.textContent='Save settings',1400);
  });
@@ -400,8 +408,11 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    const matching=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix));
    const exact=matching.filter(v=>v.lang.toLowerCase()===locale);
    const preferred=exact.length?exact:matching;
-   utterance.voice=preferred.find(v=>/google|microsoft|natural|neural/i.test(v.name))||preferred.find(v=>v.localService)||preferred[0]||voices.find(v=>/google|microsoft|natural|neural/i.test(v.name))||voices[0]||null;
-   utterance.rate=0.88;utterance.pitch=1.04;callSpeaking=true;
+   const gender=localStorage.getItem('hbt_voice_gender')||'female';
+   const genderMatch=preferred.filter(v=>gender==='male'?/male|david|mark|guy|daniel|james| george/i.test(v.name):/female|zira|samantha|susan|hazel|aria|jenny|eva|google हिन्दी/i.test(v.name));
+   const chosenPool=genderMatch.length?genderMatch:preferred;
+   utterance.voice=chosenPool.find(v=>/google|microsoft|natural|neural/i.test(v.name))||chosenPool.find(v=>v.localService)||chosenPool[0]||voices.find(v=>gender==='male'?/male|david|mark|guy|daniel/i.test(v.name):/female|zira|samantha|susan|hazel|aria|jenny/i.test(v.name))||voices.find(v=>/google|microsoft|natural|neural/i.test(v.name))||voices[0]||null;
+   utterance.rate=0.88;utterance.pitch=gender==='male'?0.92:1.08;callSpeaking=true;
    setCallStatus('Preparing voice reply…');
    utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
    utterance.onend=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,500);}};
