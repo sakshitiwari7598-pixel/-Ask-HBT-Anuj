@@ -489,9 +489,9 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  <section class="hbt-study-panel" role="dialog" aria-modal="true" aria-labelledby="hbt-study-title">
   <div class="hbt-study-head"><div><span class="hbt-study-kicker">PERSONAL AI TUTOR</span><h2 id="hbt-study-title">🎓 Study Mode</h2><p>Choose your goal. HBT ANUJ will guide you step by step.</p></div><button type="button" class="hbt-study-close" id="hbt-study-close" aria-label="Close">×</button></div>
   <div class="hbt-study-grid">
-   <label>Course / Exam<select id="hbt-study-course"><option value="class9">Class 9 · CBSE / NCERT</option><option value="jee2029">JEE Main 2029 · Class 11 + 12</option></select></label>
+   <label>Course / Exam<select id="hbt-study-course"><option value="class9">Class 9 · CBSE / NCERT</option><option value="class10">Class 10 · CBSE / NCERT</option><option value="class11">Class 11 · CBSE / NCERT</option><option value="class12">Class 12 · CBSE / NCERT</option><option value="jee2029">JEE Main 2029 · Class 11 + 12</option><option value="jeeadvanced">JEE Advanced · Class 11 + 12</option></select></label>
    <label>Subject<select id="hbt-study-subject"><option>Mathematics</option><option>Science</option><option>All subjects</option></select></label>
-   <label>Study goal<select id="hbt-study-goal"><option value="teach">Teach me a topic</option><option value="practice">Practice questions</option><option value="revision">Revision notes</option><option value="test">Mock test</option><option value="doubt">Solve my doubts</option></select></label>
+   <label>Study goal<select id="hbt-study-goal"><option value="teach">Teach me a topic</option><option value="practice">Practice questions</option><option value="revision">Revision notes</option><option value="test">Mock test</option><option value="doubt">Solve my doubts</option><option value="plan">Make a study roadmap</option></select></label>
    <label>Answer language<select id="hbt-study-language"><option value="simple English">Simple English</option><option value="Hinglish">Hinglish</option><option value="Hindi">Hindi</option></select></label>
   </div>
   <label class="hbt-study-topic-label" for="hbt-study-topic">Chapter / topic (optional)</label>
@@ -577,14 +577,19 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  const tip=document.getElementById('hbt-study-tip');
  const subjectOptions={
   class9:['Mathematics','Science','Physics','Chemistry','Biology','Social Science','English','Hindi','All subjects'],
-  jee2029:['Physics','Chemistry','Mathematics','All three subjects']
+  class10:['Mathematics','Science','Physics','Chemistry','Biology','Social Science','English','Hindi','All subjects'],
+  class11:['Physics','Chemistry','Mathematics','Biology','English','All subjects'],
+  class12:['Physics','Chemistry','Mathematics','Biology','English','All subjects'],
+  jee2029:['Physics','Chemistry','Mathematics','All three subjects'],
+  jeeadvanced:['Physics','Chemistry','Mathematics','All three subjects']
  };
  function refreshStudyOptions(){
   const previous=subject.value;
   subject.replaceChildren();
   subjectOptions[course.value].forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent=name;subject.append(option);});
   if(subjectOptions[course.value].includes(previous))subject.value=previous;
-  tip.textContent=course.value==='class9'?'📘 Class 9 tutor: NCERT/CBSE-aligned explanations, worked examples, diagrams in text, and exam-ready answers.':'🚀 JEE Main 2029 tutor: concept clarity, Physics–Chemistry–Maths practice, stepwise solutions, and exam-level questions.';
+  const tips={class9:'📘 Class 9: NCERT/CBSE concepts, simple explanations, worked examples and exam-ready answers.',class10:'📘 Class 10: board-focused learning, important questions, numericals and revision.',class11:'📗 Class 11: build strong foundations for Class 12 and competitive exams.',class12:'📕 Class 12: board preparation, advanced concepts and entrance-exam practice.',jee2029:'🚀 JEE Main 2029: Physics, Chemistry and Maths with concepts, PYQ-style practice and timed tests.',jeeadvanced:'🔥 JEE Advanced: deeper concepts, multi-step problems, tricky applications and rigorous reasoning.'};
+  tip.textContent=tips[course.value]||tips.class9;
  }
  function show(){overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');refreshStudyOptions();topic.focus();}
  function hide(){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}
@@ -593,9 +598,10 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))hide();});
  course.addEventListener('change',refreshStudyOptions);
  document.getElementById('hbt-study-start').addEventListener('click',()=>{
-  const level=course.value==='class9'?'Class 9, CBSE/NCERT':'JEE Main 2029 preparation for Class 11 and 12';
+  const levels={class9:'Class 9, CBSE/NCERT',class10:'Class 10, CBSE/NCERT',class11:'Class 11, CBSE/NCERT',class12:'Class 12, CBSE/NCERT',jee2029:'JEE Main 2029 preparation for Class 11 and 12',jeeadvanced:'JEE Advanced preparation for Class 11 and 12'};
+  const level=levels[course.value]||'Class 9, CBSE/NCERT';
   const subjectName=subject.value;
-  const goalText={teach:'Teach the topic from the basics, in a logical sequence. Explain every important concept simply, use relatable examples, show formulas and explain each symbol. Check my understanding with short questions after each major concept.',practice:'Give me practice questions one at a time. Start at an appropriate level, wait for my answer, check it, explain mistakes, and gradually increase difficulty. Do not reveal the answer before I try.',revision:'Create complete but clear revision notes with headings, definitions, key concepts, formulas, solved examples, common mistakes, and a quick revision checklist. Keep facts accurate and syllabus-focused.',test:'Create an exam-style mock test with clear instructions, marks, and a balanced difficulty level. Ask one question at a time, do not show answers until I submit, then evaluate my answers and give a score with explanations.',doubt:'Act as my doubt-solving tutor. Ask me to share the exact question if needed, then solve it step by step and explain why each step is used.'}[goal.value];
+  const goalText={teach:'Teach the topic from the basics, in a logical sequence. Explain every important concept simply, use relatable examples, show formulas and explain each symbol. Check my understanding with short questions after each major concept.',practice:'Give me practice questions one at a time. Start at an appropriate level, wait for my answer, check it, explain mistakes, and gradually increase difficulty. Do not reveal the answer before I try.',revision:'Create complete but clear revision notes with headings, definitions, key concepts, formulas, solved examples, common mistakes, and a quick revision checklist. Keep facts accurate and syllabus-focused.',test:'Create an exam-style mock test with clear instructions, marks, and a balanced difficulty level. Ask one question at a time, do not show answers until I submit, then evaluate my answers and give a score with explanations.',doubt:'Act as my doubt-solving tutor. Ask me to share the exact question if needed, then solve it step by step and explain why each step is used.',plan:'Build a realistic roadmap from my current level to my target. Break it into weekly milestones, daily study blocks, concept learning, practice, revision, mock tests and progress checks. Include reasonable breaks and a catch-up plan.'}[goal.value];
   const topicText=topic.value.trim();
   const prompt='STUDY MODE ON. My course/exam: '+level+'. Subject: '+subjectName+'. Goal: '+goal.options[goal.selectedIndex].text+'. Reply in '+language.value+'. '+goalText+' Follow these teaching rules: use age-appropriate language; be patient and encouraging; never skip calculation steps; distinguish syllabus facts from extra information; if a chapter/topic is not specified, ask me which one before starting; do not invent textbook content or claim an exact official syllabus point unless certain. '+(topicText?'My chapter/topic is: '+topicText+'. ':'')+'Begin the session now.';
   hide();
