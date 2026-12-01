@@ -85,7 +85,7 @@ const AI_API_URL='https://crimson-bush-abe0.sakshitiwari7598.workers.dev';
 async function callAI(message,context='',mode='tutor',chatHistory=[],timeoutMs=45000){
  if(!AI_API_URL.startsWith('https://')) throw new Error('The AI backend URL is missing.');
  const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),timeoutMs);
+ const timeout=timeoutMs>0?setTimeout(()=>controller.abort(),timeoutMs):null;
  try{
   let res;
   try{
@@ -103,7 +103,7 @@ async function callAI(message,context='',mode='tutor',chatHistory=[],timeoutMs=4
   }
   if(!data.answer||typeof data.answer!=='string') throw new Error('The AI service returned an empty answer. Please try again.');
   return data.answer;
- }finally{clearTimeout(timeout)}
+ }finally{if(timeout)clearTimeout(timeout)}
 }const today=new Date();$('today').textContent='✦ '+today.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
 function navigate(page){document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('crumb').textContent=({home:'Home',tutor:'AI Tutor',notes:'Notes studio',practice:'Exam arena',wellbeing:'Your space'})[page];window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
@@ -720,7 +720,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   $('hbt-video-play').disabled=true;
   const prompt='Create a complete narrated educational VIDEO STORYBOARD as valid JSON only. No markdown fences, no text outside JSON. Topic: '+topic+'. Course: '+level+'. Subject: '+subject+'. Teaching language: '+$('hbt-study-language').value+'. Visual style: a mix of educational illustrations, labelled diagrams and simple 3D-like vector scenes. Make a concise lesson (about 2–5 minutes) with 5–7 scenes. JSON schema: {"title":"lesson title","scenes":[{"title":"short scene heading","explanation":"short on-screen explanation in selected language","narration":"natural spoken teacher narration, 25–40 words, selected language","points":["short point 1","short point 2"],"formula":"optional short formula or empty string","visualType":"force|atom|graph|cell|earth|molecule|math|generic","durationSeconds":20}]}. Use only suitable visualType. Ensure narration is accurate for course level, define symbols in formulas, build concept gradually, include a real-life example and a short recap in final scene. Avoid markdown in all JSON string values. Keep facts correct and do not invent syllabus claims.';
   try{
-   const raw=await callAI(prompt,'You are the HBT ANUJ AI Video Teacher. Return strict JSON storyboard only. Do not add external image URLs.', 'tutor',[],90000);
+   const raw=await callAI(prompt,'You are the HBT ANUJ AI Video Teacher. Return strict JSON storyboard only. Do not add external image URLs.', 'tutor',[],0);
    const data=parseStoryboard(raw);scenes=data.scenes.slice(0,10).map((x,i)=>({...x,lessonTitle:data.title||topic,durationSeconds:Math.max(8,Math.min(60,Number(x.durationSeconds)||20))}));
    index=0;renderScene();$('hbt-video-play').disabled=false;$('hbt-video-note').textContent='Storyboard ready • '+scenes.length+' scenes • automatic duration • '+(localStorage.getItem('hbt_voice_gender')||'female')+' voice from Settings.';
    $('hbt-video-play').textContent='▶ Play lesson';$('hbt-video-prev').onclick=()=>{if(index>0){speechSynthesis.cancel();playing=false;index--;renderScene();$('hbt-video-play').textContent='▶ Play lesson';}};$('hbt-video-next').onclick=()=>{speechSynthesis.cancel();playing=false;if(index<scenes.length-1)index++;renderScene();$('hbt-video-play').textContent='▶ Play lesson';};
