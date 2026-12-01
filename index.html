@@ -384,21 +384,25 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    callBtn.title='Start voice call';muteBtn.textContent='Mute mic';
   }
   function speakCallAnswer(text){
-   if(!callActive||!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance)return;
+   if(!callActive)return;
+   if(!('speechSynthesis' in window)||typeof window.SpeechSynthesisUtterance!=='function'){
+    setCallStatus('This browser does not support spoken replies. Try Chrome.');return;
+   }
    const clean=String(text||'').replace(/<[^>]*>/g,' ').replace(/[*_#`]/g,' ').replace(/https?:\/\/\S+/g,' link ').replace(/\s+/g,' ').trim();
-   if(!clean){callSpeaking=false;setCallStatus('Listening…');setTimeout(startCallListening,350);return;}
-   window.speechSynthesis.cancel();
-   const utterance=new SpeechSynthesisUtterance(clean);utterance.lang=selectedVoiceLang();
+   if(!clean){callSpeaking=false;setCallStatus('No answer text to speak. Listening…');setTimeout(startCallListening,500);return;}
+   const synth=window.speechSynthesis;
+   synth.cancel();synth.resume();
+   const utterance=new window.SpeechSynthesisUtterance(clean);
+   utterance.lang=selectedVoiceLang();
    const prefix=utterance.lang.toLowerCase().split('-')[0];
-   const voices=window.speechSynthesis.getVoices();
-   utterance.voice=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix))||null;
+   const voices=synth.getVoices();
+   utterance.voice=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix))||voices[0]||null;
    utterance.rate=1;utterance.pitch=1;callSpeaking=true;
+   setCallStatus('Preparing voice reply…');
    utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
-   utterance.onend=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,450);}};
-   utterance.onerror=(e)=>{callSpeaking=false;if(callActive){setCallStatus('Voice playback error: '+(e.error||'unknown')+'. Check browser/device audio.');setTimeout(startCallListening,1000);}};
-   utterance.onstart=()=>{callSpeaking=true;setCallStatus('HBT ANUJ is speaking…');};
-   window.speechSynthesis.resume();
-   window.speechSynthesis.speak(utterance);
+   utterance.onend=()=>{callSpeaking=false;if(callActive){setCallStatus('Listening…');setTimeout(startCallListening,500);}};
+   utterance.onerror=(e)=>{callSpeaking=false;if(callActive){setCallStatus('Voice playback error: '+(e.error||'unknown')+'. Check Windows/browser volume.');setTimeout(startCallListening,1000);}};
+   synth.speak(utterance);
   }
   if(CallSR){
    callRecognition=new CallSR();callRecognition.continuous=false;callRecognition.interimResults=false;
@@ -423,8 +427,9 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    if(!CallSR||!('speechSynthesis' in window)){setCallStatus('Voice calling is not supported in this browser. Try Chrome.');return;}
    callActive=true;callMuted=false;callProcessing=false;callSpeaking=false;
    callPanel.classList.add('open');callBtn.classList.add('recording');callBtn.textContent='📞';callBtn.title='Voice call active';
-   setCallStatus('Connecting… allow microphone access if asked.');
-   startCallListening();
+   setCallStatus('Connecting…');
+   speakCallAnswer('Voice call connected. HBT ANUJ is ready to talk.');
+   if(!callSpeaking)setTimeout(startCallListening,500);
   };
   muteBtn.onclick=()=>{
    callMuted=!callMuted;muteBtn.textContent=callMuted?'Unmute mic':'Mute mic';
