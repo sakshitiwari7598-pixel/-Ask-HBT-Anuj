@@ -678,7 +678,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   if(!scenes.length)return;
   const scene=scenes[index],title=escapeHTML(scene.title||('Scene '+(index+1))),body=escapeHTML(scene.explanation||scene.narration||''),points=Array.isArray(scene.points)?scene.points.slice(0,3):[];
   const formula=scene.formula?'<div class="hbt-video-formula">'+escapeHTML(scene.formula)+'</div>':'';
-  stage.innerHTML='<div class="hbt-video-scene"><div><h3>'+title+'</h3><p>'+body+'</p>'+(points.length?'<ul class="hbt-video-points">'+points.map(p=>'<li>'+escapeHTML(p)+'</li>').join('')+'</ul>':'')+formula+'</div><div>'+svgFor(scene.visualType||'generic')+'</div></div>';
+  stage.innerHTML='<div class="hbt-video-scene"><div class="hbt-video-lesson-text"><span class="hbt-video-page-label">LEARN THIS • PAGE '+(index+1)+'</span><h3>'+title+'</h3><p>'+body+'</p>'+(points.length?'<div class="hbt-video-key-heading">KEY POINTS</div><ul class="hbt-video-points">'+points.map(p=>'<li>'+escapeHTML(p)+'</li>').join('')+'</ul>':'')+formula+'</div><div class="hbt-video-visual-panel">'+svgFor(scene.visualType||'generic')+'</div></div>';
   caption.textContent=scene.narration||scene.explanation||'';
   $('hbt-video-count').textContent=(index+1)+' / '+scenes.length;
   $('hbt-video-progress-fill').style.width=((index+1)/scenes.length*100)+'%';
@@ -749,7 +749,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   if(!topic){$('hbt-study-topic').focus();$('hbt-study-tip').textContent='Please enter a chapter or topic first, so I can create the right visual lesson.';return;}
   showVideo();stage.innerHTML='<div class="hbt-video-loading">✨ Creating your lesson storyboard…<br><br>HBT ANUJ is planning scenes, diagrams and narration.</div>';$('hbt-video-caption').textContent='Preparing your video lesson…';$('hbt-video-note').textContent='This may take a little while. Keep this window open.';
   $('hbt-video-play').disabled=true;
-  const prompt='Create a narrated educational video lesson in PLAIN TEXT, NOT JSON. Never output braces, quoted keys, arrays, or code fences. Topic: '+topic+'. Course: '+level+'. Subject: '+subject+'. Teaching language: '+$('hbt-study-language').value+'. Create exactly 5 scenes. Each scene needs concise screen text and natural teacher narration of 25-35 words. Use this exact format:\nLESSON TITLE: short title\nSCENE 1\nTITLE: heading\nVISUAL: force, atom, graph, cell, earth, molecule, math, or generic\nEXPLANATION: one or two short sentences\nNARRATION: spoken teacher explanation\nPOINTS: point one; point two\nFORMULA: formula or none\nSCENE 2\n(repeat all fields through SCENE 5)\nTeach progressively, include a real-life example, and finish with recap. No JSON. No extra introduction.';
+  const prompt='Create a complete narrated classroom video lesson in PLAIN TEXT, NOT JSON. Never output braces, quoted keys, arrays, or code fences. Topic: '+topic+'. Course: '+level+'. Subject: '+subject+'. Teaching language: '+$('hbt-study-language').value+'. Divide the topic into exactly 5 logical subtopics. ONE SCENE = ONE SUBTOPIC = ONE FULL PAGE. Each page must contain all important teaching notes visibly, not just a short caption. Explain the concept step by step in simple student-friendly language. Use this exact format for every scene:\nLESSON TITLE: full topic title\nSCENE 1\nTITLE: one subtopic heading\nVISUAL: force, atom, graph, cell, earth, molecule, math, or generic\nEXPLANATION: 70-100 words of complete written teaching notes for this subtopic. Include definition, how it works, and a clear example where relevant.\nNARRATION: a natural teacher script that explains the same page fully in 60-90 words. Do not merely read a short summary.\nPOINTS: key point one; key point two; key point three\nFORMULA: write the relevant formula and define symbols, or write none\nSCENE 2\n(repeat all fields through SCENE 5). Make the lesson progressive: basics, next concept, working or types, worked real-life/example application, final recap. Do not combine multiple subtopics on one page. Do not omit important facts. No JSON. No extra introduction.';
   try{
    const raw=await callAI(prompt,'You are the HBT ANUJ AI Video Teacher. Return strict JSON storyboard only. Do not add external image URLs.', 'tutor',[],0);
    const data=parseStoryboard(raw,topic);scenes=data.scenes.slice(0,10).map((x,i)=>({...x,lessonTitle:data.title||topic,durationSeconds:Math.max(8,Math.min(60,Number(x.durationSeconds)||20))}));
@@ -784,4 +784,18 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
 @keyframes hbtEarthTurn{to{transform:rotate(360deg)}}
 @keyframes hbtMoleculePulse{to{transform:scale(1.22)}}
 @keyframes hbtRingSpin{to{transform:rotate(360deg)}}
+</style>
+<style>
+/* Classroom page layout: one subtopic, full written notes, matching visual */
+.hbt-video-scene{grid-template-columns:minmax(0,1.15fr) minmax(220px,.85fr);gap:22px;padding:clamp(18px,3vw,30px)}
+.hbt-video-lesson-text{max-height:100%;overflow-y:auto;padding-right:5px}
+.hbt-video-page-label{display:inline-block;color:#72e4df;font-size:10px;font-weight:900;letter-spacing:1.5px;margin-bottom:10px}
+.hbt-video-scene h3{margin-bottom:14px}
+.hbt-video-scene p{font-size:clamp(13px,1.45vw,16px);line-height:1.65;white-space:pre-wrap}
+.hbt-video-key-heading{margin-top:14px;color:#72e4df;font-size:10px;font-weight:900;letter-spacing:1.3px}
+.hbt-video-points{margin-top:7px;line-height:1.65}
+.hbt-video-visual-panel{display:flex;align-items:center;justify-content:center;min-width:0}
+.hbt-video-illustration{max-height:280px}
+.hbt-video-caption{font-size:13px;line-height:1.6;min-height:46px}
+@media(max-width:620px){.hbt-video-stage{min-height:470px}.hbt-video-scene{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:8px}.hbt-video-lesson-text{max-height:270px}.hbt-video-illustration{max-height:150px}.hbt-video-scene p{font-size:13px}}
 </style>
