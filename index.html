@@ -672,7 +672,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    math:'<path d="M65 85h260M65 145h260M65 205h260" stroke="#5b6d8b" stroke-width="2"/><text x="195" y="130" text-anchor="middle" fill="#fff" font-size="52" font-weight="bold">x² + y²</text><text x="195" y="190" text-anchor="middle" fill="#72e4df" font-size="30">= r²</text>',
    generic:'<circle cx="200" cy="145" r="100" fill="#253d63" stroke="#72e4df" stroke-width="5"/><path d="M120 150l50 50 110-120" fill="none" stroke="#ffd166" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="200" cy="145" r="125" fill="none" stroke="#a18aff" stroke-dasharray="8 12" stroke-width="3"/>'
   };
-  return '<svg class="hbt-video-illustration" viewBox="0 0 400 290" role="img" aria-label="Educational animated diagram">'+common+(art[type]||art.generic)+'</svg>';
+  return '<svg class="hbt-video-illustration hbt-vis-'+(art[type]?type:'generic')+'" viewBox="0 0 400 290" role="img" aria-label="Animated educational diagram">'+common+(art[type]||art.generic)+'</svg>';
  }
  function renderScene(){
   if(!scenes.length)return;
@@ -707,24 +707,33 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  function nextScene(){if(!playing)return;if(index<scenes.length-1){index++;renderScene();speakScene();}else{playing=false;$('hbt-video-play').textContent='↻ Replay lesson';$('hbt-video-note').textContent='Lesson complete! Replay anytime.';}}
  function play(){if(!scenes.length)return;if(playing){playing=false;speechSynthesis.cancel();$('hbt-video-play').textContent='▶ Play lesson';return;}if(index===scenes.length-1&&$('hbt-video-play').textContent.includes('Replay'))index=0;playing=true;renderScene();speakScene();}
  function parseStoryboard(raw,topic){
-  const fence=String.fromCharCode(96).repeat(3),clean=String(raw||'').replace(new RegExp('^\\s*'+fence+'(?:json)?','i'),'').replace(new RegExp(fence+'\\s*$'),'').trim();let data=null;
-  const candidates=[clean],a=clean.indexOf('{'),b=clean.lastIndexOf('}'),c=clean.indexOf('['),d=clean.lastIndexOf(']');
+  const fence=String.fromCharCode(96).repeat(3),clean=String(raw||'').replace(new RegExp('^\\s*'+fence+'(?:json)?','i'),'').replace(new RegExp(fence+'\\s*$'),'').trim();
+  let data=null;
+  const tryParse=value=>{try{return JSON.parse(value);}catch(e){return null;}};
+  const candidates=[clean];
+  const a=clean.indexOf('{'),b=clean.lastIndexOf('}'),c=clean.indexOf('['),d=clean.lastIndexOf(']');
   if(a>=0&&b>a)candidates.push(clean.slice(a,b+1));
   if(c>=0&&d>c)candidates.push(clean.slice(c,d+1));
-  for(const candidate of candidates){try{data=JSON.parse(candidate);if(Array.isArray(data))data={scenes:data};if(data&&Array.isArray(data.scenes)&&data.scenes.length)break;data=null;}catch(e){}}
+  for(const candidate of candidates){let parsed=tryParse(candidate);if(Array.isArray(parsed))parsed={scenes:parsed};if(parsed&&Array.isArray(parsed.scenes)&&parsed.scenes.length){data=parsed;break;}}
+  if(!data){
+   // Recover individual scene objects if the model omitted the outer JSON array or added extra text.
+   const objects=[];let depth=0,begin=-1,inString=false,escaped=false;
+   for(let i=0;i<clean.length;i++){const ch=clean[i];if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==='{'){if(depth===0)begin=i;depth++;}else if(ch==='}'){depth--;if(depth===0&&begin>=0){const item=tryParse(clean.slice(begin,i+1));if(item&&typeof item==='object'&&!Array.isArray(item)&&(item.narration||item.explanation||item.title))objects.push(item);begin=-1;}}}
+   if(objects.length)data={title:topic,scenes:objects};
+  }
   if(data&&Array.isArray(data.scenes)&&data.scenes.length){
    data.scenes=data.scenes.filter(x=>x&&typeof x==='object').map((x,i)=>({title:String(x.title||('Scene '+(i+1))),explanation:String(x.explanation||x.narration||''),narration:String(x.narration||x.explanation||x.title||''),points:Array.isArray(x.points)?x.points.map(String).slice(0,4):[],formula:String(x.formula||''),visualType:/^(force|atom|graph|cell|earth|molecule|math|generic)$/.test(x.visualType)?x.visualType:'generic',durationSeconds:Number(x.durationSeconds)||20}));
    if(data.scenes.length)return data;
   }
   const plain=clean.replace(/^\s*(here(?:'s| is)\s+)?(the\s+)?(storyboard|lesson)\s*[:\-]*/i,'').trim();
   if(!plain)throw new Error('The AI returned an empty lesson. Please try again.');
-  let chunks=plain.split(/\n\s*\n+/).map(x=>x.replace(/^\s*(?:#{1,6}\s*|\d+[.)]\s*|[-*]\s*)/gm,'').trim()).filter(Boolean);
+  let chunks=plain.split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
   if(chunks.length<2)chunks=(plain.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[plain]).map(x=>x.trim()).filter(Boolean);
   const groups=[],count=Math.min(7,Math.max(3,Math.ceil(chunks.length/2)));
   for(let i=0;i<count;i++){const part=chunks.slice(Math.floor(i*chunks.length/count),Math.floor((i+1)*chunks.length/count)).join(' ').trim();if(part)groups.push(part);}
   if(!groups.length)groups.push(plain);
   const type=/force|motion|newton|speed|velocity|acceleration/i.test(topic)?'force':/atom|element|electron|proton/i.test(topic)?'atom':/cell|biology|organism/i.test(topic)?'cell':/earth|ocean|planet/i.test(topic)?'earth':/graph|coordinate|linear/i.test(topic)?'graph':/molecule|chemical|bond/i.test(topic)?'molecule':/math|equation|number|algebra/i.test(topic)?'math':'generic';
-  return {title:topic||'Your visual lesson',scenes:groups.map((part,i)=>({title:'Part '+(i+1)+': '+(i===0?'Introduction':i===groups.length-1?'Key takeaway':'Understand the concept'),explanation:part,narration:part,points:[],formula:'',visualType:type,durationSeconds:20}))};
+  return {title:topic||'Your visual lesson',scenes:groups.map((part,i)=>({title:'Part '+(i+1),explanation:part,narration:part,points:[],formula:'',visualType:type,durationSeconds:20}))};
  }
  $('hbt-video-create').addEventListener('click',async()=>{
   const course=$('hbt-study-course').value,level=({class9:'Class 9 CBSE NCERT',class10:'Class 10 CBSE NCERT',class11:'Class 11',class12:'Class 12',jee2029:'JEE Main 2029',jeeadvanced:'JEE Advanced'})[course]||course;
@@ -746,3 +755,25 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))closeVideo();});
 })();
 </script>
+<style>
+/* Continuous motion: turn the lesson diagrams into animated explainer visuals. */
+.hbt-video-illustration{overflow:visible}
+.hbt-vis-force rect{transform-box:fill-box;transform-origin:center;animation:hbtForceMove 3.4s ease-in-out infinite alternate}
+.hbt-vis-force path:nth-of-type(2){animation:hbtArrowPulse 1.5s ease-in-out infinite}
+.hbt-vis-atom ellipse{transform-box:fill-box;transform-origin:center;animation:hbtOrbitTilt 5s linear infinite}
+.hbt-vis-atom circle{transform-box:fill-box;transform-origin:center;animation:hbtElectronPulse 1.2s ease-in-out infinite alternate}
+.hbt-vis-graph path:nth-of-type(2){stroke-dasharray:520;stroke-dashoffset:520;animation:hbtDrawGraph 3s ease forwards infinite}
+.hbt-vis-cell>circle:first-of-type{transform-box:fill-box;transform-origin:center;animation:hbtCellPulse 3s ease-in-out infinite}
+.hbt-vis-earth{transform-origin:center;animation:hbtEarthTurn 18s linear infinite}
+.hbt-vis-molecule circle{transform-box:fill-box;transform-origin:center;animation:hbtMoleculePulse 1.8s ease-in-out infinite alternate}
+.hbt-vis-generic circle:last-child{transform-box:fill-box;transform-origin:center;animation:hbtRingSpin 12s linear infinite}
+@keyframes hbtForceMove{from{translate:-9px 0}to{translate:12px 0}}
+@keyframes hbtArrowPulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes hbtOrbitTilt{to{transform:rotate(360deg)}}
+@keyframes hbtElectronPulse{to{transform:scale(1.18)}}
+@keyframes hbtDrawGraph{0%{stroke-dashoffset:520}70%,100%{stroke-dashoffset:0}}
+@keyframes hbtCellPulse{50%{transform:scale(1.07)}}
+@keyframes hbtEarthTurn{to{transform:rotate(360deg)}}
+@keyframes hbtMoleculePulse{to{transform:scale(1.22)}}
+@keyframes hbtRingSpin{to{transform:rotate(360deg)}}
+</style>
