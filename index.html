@@ -707,33 +707,22 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  function nextScene(){if(!playing)return;if(index<scenes.length-1){index++;renderScene();speakScene();}else{playing=false;$('hbt-video-play').textContent='↻ Replay lesson';$('hbt-video-note').textContent='Lesson complete! Replay anytime.';}}
  function play(){if(!scenes.length)return;if(playing){playing=false;speechSynthesis.cancel();$('hbt-video-play').textContent='▶ Play lesson';return;}if(index===scenes.length-1&&$('hbt-video-play').textContent.includes('Replay'))index=0;playing=true;renderScene();speakScene();}
  function parseStoryboard(raw,topic){
-  const fence=String.fromCharCode(96).repeat(3),clean=String(raw||'').replace(new RegExp('^\\s*'+fence+'(?:json)?','i'),'').replace(new RegExp(fence+'\\s*$'),'').trim();
-  let data=null;
-  const tryParse=value=>{try{return JSON.parse(value);}catch(e){return null;}};
-  const candidates=[clean];
-  const a=clean.indexOf('{'),b=clean.lastIndexOf('}'),c=clean.indexOf('['),d=clean.lastIndexOf(']');
-  if(a>=0&&b>a)candidates.push(clean.slice(a,b+1));
-  if(c>=0&&d>c)candidates.push(clean.slice(c,d+1));
-  for(const candidate of candidates){let parsed=tryParse(candidate);if(Array.isArray(parsed))parsed={scenes:parsed};if(parsed&&Array.isArray(parsed.scenes)&&parsed.scenes.length){data=parsed;break;}}
-  if(!data){
-   // Recover individual scene objects if the model omitted the outer JSON array or added extra text.
-   const objects=[];let depth=0,begin=-1,inString=false,escaped=false;
-   for(let i=0;i<clean.length;i++){const ch=clean[i];if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==='{'){if(depth===0)begin=i;depth++;}else if(ch==='}'){depth--;if(depth===0&&begin>=0){const item=tryParse(clean.slice(begin,i+1));if(item&&typeof item==='object'&&!Array.isArray(item)&&(item.narration||item.explanation||item.title))objects.push(item);begin=-1;}}}
-   if(objects.length)data={title:topic,scenes:objects};
+  const clean=String(raw||'').trim();
+  const sceneMatches=[...clean.matchAll(/(?:^|\n)\s*SCENE\s*(\d+)\s*:?\s*\n/gi)];
+  if(sceneMatches.length){
+   const titleMatch=clean.match(/LESSON\s+TITLE\s*:\s*([^\n]+)/i),parsed=[];
+   for(let i=0;i<sceneMatches.length;i++){
+    const block=clean.slice(sceneMatches[i].index+sceneMatches[i][0].length,i+1<sceneMatches.length?sceneMatches[i+1].index:clean.length);
+    const field=name=>{const m=block.match(new RegExp('(?:^|\\n)\\s*'+name+'\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:TITLE|VISUAL|EXPLANATION|NARRATION|POINTS|FORMULA)\\s*:|$)','i'));return m?m[1].trim():'';};
+    const narration=field('NARRATION'),explanation=field('EXPLANATION'),visual=field('VISUAL').toLowerCase();
+    parsed.push({title:field('TITLE')||('Scene '+(i+1)),explanation:explanation||narration,narration:narration||explanation,points:field('POINTS').split(';').map(x=>x.trim()).filter(Boolean),formula:field('FORMULA').replace(/^none$/i,''),visualType:/^(force|atom|graph|cell|earth|molecule|math|generic)$/.test(visual)?visual:'generic',durationSeconds:25});
+   }
+   if(parsed.length)return {title:titleMatch?titleMatch[1].trim():topic,scenes:parsed};
   }
-  if(data&&Array.isArray(data.scenes)&&data.scenes.length){
-   data.scenes=data.scenes.filter(x=>x&&typeof x==='object').map((x,i)=>({title:String(x.title||('Scene '+(i+1))),explanation:String(x.explanation||x.narration||''),narration:String(x.narration||x.explanation||x.title||''),points:Array.isArray(x.points)?x.points.map(String).slice(0,4):[],formula:String(x.formula||''),visualType:/^(force|atom|graph|cell|earth|molecule|math|generic)$/.test(x.visualType)?x.visualType:'generic',durationSeconds:Number(x.durationSeconds)||20}));
-   if(data.scenes.length)return data;
-  }
-  const plain=clean.replace(/^\s*(here(?:'s| is)\s+)?(the\s+)?(storyboard|lesson)\s*[:\-]*/i,'').trim();
-  if(!plain)throw new Error('The AI returned an empty lesson. Please try again.');
-  let chunks=plain.split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
-  if(chunks.length<2)chunks=(plain.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[plain]).map(x=>x.trim()).filter(Boolean);
-  const groups=[],count=Math.min(7,Math.max(3,Math.ceil(chunks.length/2)));
-  for(let i=0;i<count;i++){const part=chunks.slice(Math.floor(i*chunks.length/count),Math.floor((i+1)*chunks.length/count)).join(' ').trim();if(part)groups.push(part);}
-  if(!groups.length)groups.push(plain);
-  const type=/force|motion|newton|speed|velocity|acceleration/i.test(topic)?'force':/atom|element|electron|proton/i.test(topic)?'atom':/cell|biology|organism/i.test(topic)?'cell':/earth|ocean|planet/i.test(topic)?'earth':/graph|coordinate|linear/i.test(topic)?'graph':/molecule|chemical|bond/i.test(topic)?'molecule':/math|equation|number|algebra/i.test(topic)?'math':'generic';
-  return {title:topic||'Your visual lesson',scenes:groups.map((part,i)=>({title:'Part '+(i+1),explanation:part,narration:part,points:[],formula:'',visualType:type,durationSeconds:20}))};
+  const text=clean.replace(/^\s*(?:here(?:'s| is)\s+)?(?:the\s+)?(?:storyboard|lesson)\s*[:\-]*/i,'').trim();
+  if(!text)throw new Error('The AI returned an empty lesson. Please try again.');
+  const chunks=text.split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
+  return {title:topic,scenes:chunks.slice(0,7).map((part,i)=>({title:'Scene '+(i+1),explanation:part,narration:part,points:[],formula:'',visualType:/force|motion|newton/i.test(topic)?'force':/polynomial|algebra|equation|math/i.test(topic)?'math':'generic',durationSeconds:20}))};
  }
  $('hbt-video-create').addEventListener('click',async()=>{
   const course=$('hbt-study-course').value,level=({class9:'Class 9 CBSE NCERT',class10:'Class 10 CBSE NCERT',class11:'Class 11',class12:'Class 12',jee2029:'JEE Main 2029',jeeadvanced:'JEE Advanced'})[course]||course;
@@ -741,7 +730,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
   if(!topic){$('hbt-study-topic').focus();$('hbt-study-tip').textContent='Please enter a chapter or topic first, so I can create the right visual lesson.';return;}
   showVideo();stage.innerHTML='<div class="hbt-video-loading">✨ Creating your lesson storyboard…<br><br>HBT ANUJ is planning scenes, diagrams and narration.</div>';$('hbt-video-caption').textContent='Preparing your video lesson…';$('hbt-video-note').textContent='This may take a little while. Keep this window open.';
   $('hbt-video-play').disabled=true;
-  const prompt='Create a complete narrated educational VIDEO STORYBOARD as valid JSON only. No markdown fences, no text outside JSON. Topic: '+topic+'. Course: '+level+'. Subject: '+subject+'. Teaching language: '+$('hbt-study-language').value+'. Visual style: a mix of educational illustrations, labelled diagrams and simple 3D-like vector scenes. Make a concise lesson (about 2–5 minutes) with 5–7 scenes. JSON schema: {"title":"lesson title","scenes":[{"title":"short scene heading","explanation":"short on-screen explanation in selected language","narration":"natural spoken teacher narration, 25–40 words, selected language","points":["short point 1","short point 2"],"formula":"optional short formula or empty string","visualType":"force|atom|graph|cell|earth|molecule|math|generic","durationSeconds":20}]}. Use only suitable visualType. Ensure narration is accurate for course level, define symbols in formulas, build concept gradually, include a real-life example and a short recap in final scene. Avoid markdown in all JSON string values. Keep facts correct and do not invent syllabus claims.';
+  const prompt='Create a narrated educational video lesson in PLAIN TEXT, NOT JSON. Never output braces, quoted keys, arrays, or code fences. Topic: '+topic+'. Course: '+level+'. Subject: '+subject+'. Teaching language: '+$('hbt-study-language').value+'. Create exactly 5 scenes. Each scene needs concise screen text and natural teacher narration of 25-35 words. Use this exact format:\nLESSON TITLE: short title\nSCENE 1\nTITLE: heading\nVISUAL: force, atom, graph, cell, earth, molecule, math, or generic\nEXPLANATION: one or two short sentences\nNARRATION: spoken teacher explanation\nPOINTS: point one; point two\nFORMULA: formula or none\nSCENE 2\n(repeat all fields through SCENE 5)\nTeach progressively, include a real-life example, and finish with recap. No JSON. No extra introduction.';
   try{
    const raw=await callAI(prompt,'You are the HBT ANUJ AI Video Teacher. Return strict JSON storyboard only. Do not add external image URLs.', 'tutor',[],0);
    const data=parseStoryboard(raw,topic);scenes=data.scenes.slice(0,10).map((x,i)=>({...x,lessonTitle:data.title||topic,durationSeconds:Math.max(8,Math.min(60,Number(x.durationSeconds)||20))}));
