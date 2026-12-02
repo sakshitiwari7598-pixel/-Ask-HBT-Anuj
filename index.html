@@ -656,7 +656,7 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  const $=id=>document.getElementById(id);
  const overlay=$('hbt-video-overlay'),stage=$('hbt-video-stage'),caption=$('hbt-video-caption');
  if(!overlay||!$('hbt-video-create'))return;
- let scenes=[],index=0,playing=false,utterance=null,lessonTimer=null,currentChar=0,activeSpeechText='',playbackRate=1;
+ let scenes=[],index=0,playing=false,utterance=null,lessonTimer=null,currentChar=0,speechStartChar=0,activeSpeechText='',playbackRate=1;
  const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  function closeVideo(){playing=false;clearTimeout(lessonTimer);if('speechSynthesis'in window)window.speechSynthesis.cancel();overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}
  function showVideo(){overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');}
@@ -699,9 +699,9 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
  function speakScene(startAt){
   if(!scenes.length)return;const scene=scenes[index];activeSpeechText=String(scene.narration||scene.explanation||scene.title||'').replace(/[*_#]/g,' ');
   if(!activeSpeechText||!('speechSynthesis'in window)){nextScene();return;}
-  currentChar=Math.max(0,Math.min(activeSpeechText.length,Number(startAt)||0));const remaining=activeSpeechText.slice(currentChar);if(!remaining){nextScene();return;}
+  currentChar=Math.max(0,Math.min(activeSpeechText.length,Number(startAt)||0));speechStartChar=currentChar;const remaining=activeSpeechText.slice(currentChar);if(!remaining){nextScene();return;}
   utterance=voiceFor(remaining);if(!utterance){$('hbt-video-note').textContent='Speech is not supported in this browser. Captions remain available.';nextScene();return;}
-  utterance.onboundary=e=>{if(typeof e.charIndex==='number')currentChar=Math.min(activeSpeechText.length,currentChar+e.charIndex);};
+  utterance.onboundary=e=>{if(typeof e.charIndex==='number')currentChar=Math.min(activeSpeechText.length,speechStartChar+e.charIndex);};
   utterance.onend=()=>{currentChar=0;if(playing)nextScene();};
   utterance.onerror=()=>{if(playing){playing=false;$('hbt-video-play').textContent='▶ Play lesson';$('hbt-video-note').textContent='Voice playback stopped. Use the controls to continue.';}};
   speechSynthesis.speak(utterance);$('hbt-video-play').textContent='Ⅱ Pause';
