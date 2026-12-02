@@ -670,15 +670,17 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
    earth:'<circle cx="200" cy="145" r="105" fill="#2f86b7" stroke="#72e4df" stroke-width="5"/><path d="M130 80l35-20 30 17-7 28-30 9-16 30-24-13-10-31zm80 83 30-19 38 9 18 30-25 24-33-5-18-22z" fill="#72d6a0"/><path d="M55 145h290M200 35v220" stroke="#fff" stroke-opacity=".5" stroke-dasharray="5 7" stroke-width="2"/>',
    molecule:'<g stroke="#72e4df" stroke-width="9"><path d="M120 145l80-65 80 65-80 65z"/></g><circle cx="120" cy="145" r="25" fill="#ff9f7a"/><circle cx="200" cy="80" r="25" fill="#a18aff"/><circle cx="280" cy="145" r="25" fill="#ffd166"/><circle cx="200" cy="210" r="25" fill="#72e4df"/>',
    math:'<path d="M65 85h260M65 145h260M65 205h260" stroke="#5b6d8b" stroke-width="2"/><text x="195" y="130" text-anchor="middle" fill="#fff" font-size="52" font-weight="bold">x² + y²</text><text x="195" y="190" text-anchor="middle" fill="#72e4df" font-size="30">= r²</text>',
+   energy:'<defs><linearGradient id="ball" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffec7a"/><stop offset=".55" stop-color="#ff9b54"/><stop offset="1" stop-color="#ff5e83"/></linearGradient><linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#69e7c4"/><stop offset="1" stop-color="#2b9f9a"/></linearGradient></defs><path d="M28 236Q115 215 170 135T370 230" fill="none" stroke="url(#hill)" stroke-width="20" stroke-linecap="round"/><circle cx="112" cy="174" r="27" fill="url(#ball)" stroke="#fff2b0" stroke-width="4"/><path d="M112 137V74M102 86l10-12 10 12" stroke="#ffd166" stroke-width="5" fill="none" stroke-linecap="round"/><text x="48" y="55" fill="#ffd166" font-size="18" font-weight="bold">Potential energy</text><circle cx="292" cy="204" r="24" fill="url(#ball)" stroke="#fff2b0" stroke-width="4"/><path d="M260 204h-45m10-10-10 10 10 10" stroke="#72e4df" stroke-width="5" fill="none" stroke-linecap="round"/><text x="235" y="160" fill="#72e4df" font-size="18" font-weight="bold">Kinetic energy</text>',
+   machine:'<path d="M55 230h290" stroke="#9eb5d7" stroke-width="7" stroke-linecap="round"/><path d="M200 220L165 270h70z" fill="#ffb84d" stroke="#ffe6a6" stroke-width="4"/><path d="M75 215L300 85" stroke="#72e4df" stroke-width="17" stroke-linecap="round"/><rect x="278" y="55" width="60" height="55" rx="12" fill="#ff7f9f" stroke="#ffd0dc" stroke-width="4"/><path d="M85 195l-20-35m20 35 35-4" stroke="#ffd166" stroke-width="5" fill="none"/><text x="45" y="65" fill="#72e4df" font-size="20" font-weight="bold">EFFORT</text><text x="270" y="145" fill="#ffd166" font-size="18" font-weight="bold">LOAD</text><text x="165" y="286" fill="#ffb84d" font-size="15">FULCRUM</text>',
    generic:'<circle cx="200" cy="145" r="100" fill="#253d63" stroke="#72e4df" stroke-width="5"/><path d="M120 150l50 50 110-120" fill="none" stroke="#ffd166" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="200" cy="145" r="125" fill="none" stroke="#a18aff" stroke-dasharray="8 12" stroke-width="3"/>'
   };
-  return '<svg class="hbt-video-illustration hbt-vis-'+(art[type]?type:'generic')+'" viewBox="0 0 400 290" role="img" aria-label="Animated educational diagram">'+common+(art[type]||art.generic)+'</svg>';
+  return '<svg class="hbt-video-illustration hbt-vis-'+(art[type]?type:'generic')+'" viewBox="0 0 400 290" role="img" aria-label="Colourful '+type+' educational illustration">'+common+(art[type]||art.generic)+'</svg>';
  }
  function renderScene(){
   if(!scenes.length)return;
-  const scene=scenes[index],title=escapeHTML(scene.title||('Scene '+(index+1))),body=escapeHTML(scene.explanation||scene.narration||''),points=Array.isArray(scene.points)?scene.points.slice(0,3):[];
+  const scene=scenes[index],title=escapeHTML(scene.title||('Scene '+(index+1))),body=escapeHTML(scene.explanation||scene.narration||''),points=Array.isArray(scene.points)?scene.points.slice(0,3):[],visualText=[scene.title,scene.explanation,$('hbt-study-topic').value].join(' ').toLowerCase(),visualType=/kinetic|potential|work.energy|energy transfer|energy conservation/.test(visualText)?'energy':/simple machine|lever|pulley|inclined plane|wheel and axle|fulcrum/.test(visualText)?'machine':scene.visualType||'generic';
   const formula=scene.formula?'<div class="hbt-video-formula">'+escapeHTML(scene.formula)+'</div>':'';
-  stage.innerHTML='<div class="hbt-video-scene"><div class="hbt-video-lesson-text"><span class="hbt-video-page-label">LEARN THIS • PAGE '+(index+1)+'</span><h3>'+title+'</h3><p>'+body+'</p>'+(points.length?'<div class="hbt-video-key-heading">KEY POINTS</div><ul class="hbt-video-points">'+points.map(p=>'<li>'+escapeHTML(p)+'</li>').join('')+'</ul>':'')+formula+'</div><div class="hbt-video-visual-panel">'+svgFor(scene.visualType||'generic')+'</div></div>';
+  stage.innerHTML='<div class="hbt-video-scene"><div class="hbt-video-lesson-text"><span class="hbt-video-page-label">LEARN THIS • PAGE '+(index+1)+'</span><h3>'+title+'</h3><p>'+body+'</p>'+(points.length?'<div class="hbt-video-key-heading">KEY POINTS</div><ul class="hbt-video-points">'+points.map(p=>'<li>'+escapeHTML(p)+'</li>').join('')+'</ul>':'')+formula+'</div><div class="hbt-video-visual-panel">'+svgFor(visualType)+'</div></div>';
   caption.textContent=scene.narration||scene.explanation||'';
   $('hbt-video-count').textContent=(index+1)+' / '+scenes.length;
   $('hbt-video-progress-fill').style.width=((index+1)/scenes.length*100)+'%';
@@ -798,4 +800,17 @@ async function supportTalk(){let f=$('feeling').value,t=$('feel-text').value.tri
 .hbt-video-illustration{max-height:280px}
 .hbt-video-caption{font-size:13px;line-height:1.6;min-height:46px}
 @media(max-width:620px){.hbt-video-stage{min-height:470px}.hbt-video-scene{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:8px}.hbt-video-lesson-text{max-height:270px}.hbt-video-illustration{max-height:150px}.hbt-video-scene p{font-size:13px}}
+</style>
+<style>
+/* Rich, colourful lesson illustrations */
+.hbt-video-visual-panel{position:relative;isolation:isolate;border-radius:24px;background:radial-gradient(ellipse at 50% 45%,rgba(103,123,255,.22),rgba(35,57,91,.12) 58%,transparent 78%);min-height:250px}
+.hbt-video-visual-panel:before{content:"";position:absolute;inset:12% 8%;border-radius:50%;background:conic-gradient(from 40deg,rgba(255,111,145,.12),rgba(255,209,102,.18),rgba(83,224,201,.15),rgba(155,126,255,.18),rgba(255,111,145,.12));filter:blur(28px);z-index:-1;animation:hbtColourGlow 8s linear infinite}
+.hbt-video-illustration{width:100%;max-width:440px;filter:drop-shadow(0 14px 24px rgba(0,0,0,.22))}
+.hbt-vis-energy circle{transform-box:fill-box;transform-origin:center;animation:hbtEnergyBounce 2.8s ease-in-out infinite alternate}
+.hbt-vis-machine path:nth-of-type(2){transform-box:fill-box;transform-origin:50% 100%;animation:hbtLeverRock 3s ease-in-out infinite alternate}
+.hbt-vis-machine rect{animation:hbtLoadFloat 2s ease-in-out infinite alternate}
+@keyframes hbtColourGlow{to{transform:rotate(360deg)}}
+@keyframes hbtEnergyBounce{to{translate:0 -12px;filter:drop-shadow(0 0 12px rgba(255,209,102,.7))}}
+@keyframes hbtLeverRock{to{rotate:3deg}}
+@keyframes hbtLoadFloat{to{translate:0 -7px}}
 </style>
