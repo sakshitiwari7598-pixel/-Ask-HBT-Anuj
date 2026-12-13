@@ -65,7 +65,7 @@ const issueResponse = await fetch(`https://api.github.com/repos/${repo}/issues`,
     "X-GitHub-Api-Version": "2022-11-28",
     "Content-Type": "application/json"
   },
-  body: JSON.stringify({ title: `HBT ANUJ weekly improvement review — ${date}`, body: issueBody, labels: ["ai-review"] })
+  body: JSON.stringify({ title: `HBT ANUJ weekly improvement review — ${date}`, body: issueBody })
 });
 if (!issueResponse.ok) {
   const detail = await issueResponse.text();
