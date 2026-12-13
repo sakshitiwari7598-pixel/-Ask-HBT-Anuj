@@ -76,7 +76,7 @@ function cleanPlainText(value) {
     .replace(/\\infty\\b/g, "∞")
     .replace(/\\(left|right|quad|qquad)\\b/g, "")
     .replace(/[{}]/g, "")
-    .replace(/\\$\\$?/g, "")
+    .replace(/\$\$?/g, "")
     .replace(/\\\\([()[\\]])/g, "$1")
     .replace(/\\\\\\*/g, "")
     .replace(/\\*\\*/g, "")
