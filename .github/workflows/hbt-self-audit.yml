@@ -1,0 +1,40 @@
+name: HBT ANUJ Self Audit
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "worker/**"
+      - "scripts/**"
+      - ".github/workflows/hbt-self-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hbt-anuj-self-audit
+  cancel-in-progress: true
+
+jobs:
+  smoke-audit:
+    name: Website and AI endpoint smoke checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Worker JavaScript syntax
+        run: node --check worker/index-v2.js
+
+      - name: Check live website and Worker availability
+        run: node scripts/hbt-self-audit.mjs
