@@ -102,7 +102,7 @@ function json(data, status = 200, headers = {}) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const headers = cors(origin);
 
@@ -245,26 +245,27 @@ export default {
 
       if (!answer) return json({ error: "The AI returned an empty answer. Please try again." }, 502, headers);
 
-      let memorySaved = false;
+      // Save memory in the background so it cannot delay the student's answer.
       if (userId && env.HBT_MEMORY) {
-        try {
-          const memoryPrompt = "Update a concise long-term memory for this student. Keep only useful durable facts: preferred language/answer style, education level, subjects/goals, ongoing projects, stable preferences, and explicit facts the user wants remembered. Do NOT store passwords, authentication codes, financial identifiers, highly sensitive personal data, or temporary one-off details. Merge with existing memory, prefer newest explicit user statements, avoid duplicates. If nothing useful is new, preserve the existing memory. Return only updated memory as plain text, maximum 6000 characters.\n\nEXISTING MEMORY:\n" + (savedMemory || "(empty)") + "\n\nLATEST USER MESSAGE:\n" + message.slice(0, 5000) + "\n\nASSISTANT ANSWER:\n" + String(answer).slice(0, 5000);
-          const memResult = await env.AI.run(MODEL, {
-            messages: [
-              { role: "system", content: "You maintain privacy-conscious long-term memory for a personal learning assistant. Extract only durable, useful, non-sensitive facts. Never infer facts." },
-              { role: "user", content: memoryPrompt }
-            ],
-            max_tokens: 1800,
-            chat_template_kwargs: { enable_thinking: false }
-          }, { rejectIfBusy: true });
-          const updatedMemory = String(memResult?.response || memResult?.choices?.[0]?.message?.content || memResult?.result?.response || "").trim().slice(0, 6000);
-          if (updatedMemory) {
-            await env.HBT_MEMORY.put("memory:" + userId, updatedMemory);
-            memorySaved = true;
-          }
-        } catch (_) {}
+        const memoryTask = (async () => {
+          try {
+            const memoryPrompt = "Update a concise long-term memory for this student. Keep only useful durable facts: preferred language/answer style, education level, subjects/goals, ongoing projects, stable preferences, and explicit facts the user wants remembered. Do NOT store passwords, authentication codes, financial identifiers, highly sensitive personal data, or temporary one-off details. Merge with existing memory, prefer newest explicit user statements, avoid duplicates. If nothing useful is new, preserve the existing memory. Return only updated memory as plain text, maximum 6000 characters.\n\nEXISTING MEMORY:\n" + (savedMemory || "(empty)") + "\n\nLATEST USER MESSAGE:\n" + message.slice(0, 5000) + "\n\nASSISTANT ANSWER:\n" + String(answer).slice(0, 5000);
+            const memResult = await env.AI.run(MODEL, {
+              messages: [
+                { role: "system", content: "You maintain privacy-conscious long-term memory for a personal learning assistant. Extract only durable, useful, non-sensitive facts. Never infer facts." },
+                { role: "user", content: memoryPrompt }
+              ],
+              max_tokens: 1800,
+              chat_template_kwargs: { enable_thinking: false }
+            }, { rejectIfBusy: true });
+            const updatedMemory = String(memResult?.response || memResult?.choices?.[0]?.message?.content || memResult?.result?.response || "").trim().slice(0, 6000);
+            if (updatedMemory) await env.HBT_MEMORY.put("memory:" + userId, updatedMemory);
+          } catch (_) {}
+        })();
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(memoryTask);
+        else await memoryTask;
       }
-      return json({ answer: cleanPlainText(answer), memorySaved, memoryEnabled: !!(userId && env.HBT_MEMORY) }, 200, headers);
+      return json({ answer: cleanPlainText(answer), memoryEnabled: !!(userId && env.HBT_MEMORY) }, 200, headers);
     } catch (error) {
       const message = String(error?.message || "");
       const safeMessage = /limit|quota|capacity|neurons|billing|busy/i.test(message)
